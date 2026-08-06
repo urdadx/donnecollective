@@ -1,0 +1,164 @@
+import { useMutation } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { LockKeyhole, LogOut, RefreshCw, Users } from "lucide-react";
+import { useState, type FormEvent } from "react";
+
+import { trpc } from "@/utils/trpc";
+
+export const Route = createFileRoute("/waitlist-dashboard")({
+  component: WaitlistDashboard,
+  head: () => ({
+    meta: [{ title: "Waitlist Dashboard | Donne Collective" }],
+  }),
+});
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("en", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(`${value.replace(" ", "T")}Z`));
+}
+
+function WaitlistDashboard() {
+  const [password, setPassword] = useState("");
+  const [isUnlocked, setIsUnlocked] = useState(false);
+  const waitlistMutation = useMutation(trpc.waitlist.list.mutationOptions());
+
+  async function unlock(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    try {
+      await waitlistMutation.mutateAsync({ password });
+      setIsUnlocked(true);
+    } catch {
+      setIsUnlocked(false);
+    }
+  }
+
+  function lock() {
+    setPassword("");
+    setIsUnlocked(false);
+    waitlistMutation.reset();
+  }
+
+  if (!isUnlocked) {
+    return (
+      <main className="flex min-h-svh items-center justify-center bg-[#050403] px-5 text-white">
+        <div className="w-full max-w-md border border-white/10 bg-white/4 p-7 shadow-2xl sm:p-10">
+          <div className="mb-7 flex size-11 items-center justify-center rounded-full border border-[#ffc3a3]/30 bg-[#ffc3a3]/8">
+            <LockKeyhole className="size-5 text-[#ffc3a3]" strokeWidth={1.6} />
+          </div>
+          <p className="text-[9px] tracking-[0.3em] text-[#ffc6aa]/65 uppercase">Private access</p>
+          <h1 className="font-display mt-3 text-2xl tracking-[0.03em] uppercase">Waitlist</h1>
+          <p className="mt-3 text-sm leading-6 text-white/50">
+            Enter the dashboard password to view submissions.
+          </p>
+
+          <form onSubmit={unlock} className="mt-8">
+            <label className="block text-[10px] tracking-[0.16em] uppercase">
+              Password
+              <input
+                required
+                autoFocus
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="current-password"
+                className="mt-2 h-12 w-full border border-white/12 bg-black/30 px-4 text-sm outline-none transition focus:border-[#ffc3a3]/50"
+              />
+            </label>
+            {waitlistMutation.isError && (
+              <p role="alert" className="mt-3 text-xs text-red-300">
+                Incorrect password.
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={waitlistMutation.isPending}
+              className="mt-6 h-12 w-full rounded-full border border-white/20 bg-white/10 text-xs tracking-[0.16em] uppercase transition hover:bg-white/15 disabled:opacity-60"
+            >
+              {waitlistMutation.isPending ? "Checking..." : "Open dashboard"}
+            </button>
+          </form>
+        </div>
+      </main>
+    );
+  }
+
+  const entries = waitlistMutation.data ?? [];
+
+  return (
+    <main className="min-h-svh bg-[#050403] px-5 py-8 text-white sm:px-8 lg:px-12">
+      <div className="mx-auto max-w-7xl">
+        <header className="flex flex-col gap-6 border-b border-white/10 pb-7 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <Link to="/" className="text-[9px] tracking-[0.28em] text-[#ffc6aa]/65 uppercase">
+              Donne Collective
+            </Link>
+            <h1 className="font-display mt-3 text-2xl tracking-[0.03em] uppercase sm:text-3xl">
+              Waitlist Dashboard
+            </h1>
+          </div>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              disabled={waitlistMutation.isPending}
+              onClick={() => waitlistMutation.mutate({ password })}
+              className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[10px] tracking-[0.14em] uppercase transition hover:bg-white/8 disabled:opacity-60"
+            >
+              <RefreshCw className={`size-3.5 ${waitlistMutation.isPending ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={lock}
+              className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[10px] tracking-[0.14em] uppercase transition hover:bg-white/8"
+            >
+              <LogOut className="size-3.5" />
+              Lock
+            </button>
+          </div>
+        </header>
+
+        <section className="mt-8">
+          <div className="mb-5 flex items-center gap-3">
+            <Users className="size-5 text-[#ffc3a3]" strokeWidth={1.6} />
+            <p className="text-sm text-white/60">
+              <span className="font-medium text-white">{entries.length}</span> total signups
+            </p>
+          </div>
+
+          <div className="overflow-x-auto border border-white/10">
+            <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+              <thead className="bg-white/5 text-[9px] tracking-[0.18em] text-white/45 uppercase">
+                <tr>
+                  <th className="px-5 py-4 font-normal">Name</th>
+                  <th className="px-5 py-4 font-normal">Email</th>
+                  <th className="px-5 py-4 font-normal">Size</th>
+                  <th className="px-5 py-4 font-normal">Joined</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/8">
+                {entries.map((entry) => (
+                  <tr key={entry.id} className="transition hover:bg-white/3">
+                    <td className="px-5 py-4 text-white/85">{entry.firstName}</td>
+                    <td className="px-5 py-4">
+                      <a href={`mailto:${entry.email}`} className="text-white/60 hover:text-[#ffc3a3]">
+                        {entry.email}
+                      </a>
+                    </td>
+                    <td className="px-5 py-4 text-white/55 uppercase">{entry.preferredSize ?? "-"}</td>
+                    <td className="px-5 py-4 text-white/45">{formatDate(entry.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {entries.length === 0 && (
+              <p className="px-5 py-16 text-center text-sm text-white/40">No waitlist submissions yet.</p>
+            )}
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

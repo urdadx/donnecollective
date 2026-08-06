@@ -23,6 +23,7 @@
     "@trpc/tanstack-react-query": "^11.18.0",
     "dotenv": "catalog:",
     "lucide-react": "catalog:",
+    "motion": "^13.0.0",
     "next-themes": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
