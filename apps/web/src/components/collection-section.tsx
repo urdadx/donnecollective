@@ -48,10 +48,6 @@ export default function CollectionSection() {
 					className="font-display text-center text-base tracking-[-0.02em] uppercase sm:text-xl">
 					Collection
 				</h2>
-				<p className="max-w-3xl text-center text-sm text-white/55 sm:max-w-xl sm:text-base">
-					Premium 300 GSM cotton with vintage wash, custom construction, and
-					hidden nebula glows in the dark
-				</p>
 			</div>
 
 			<div className="grid grid-cols-2 gap-2 sm:gap-3 lg:hidden">
@@ -83,6 +79,11 @@ export default function CollectionSection() {
 					</div>
 				</div>
 			</div>
+			<p className="mx-auto mt-4 text-white/55 flex max-w-6xl flex-col text-center gap-2 sm:items-center ">
+				<span className="mx-auto flex gap-1 text-[#ffc3a3]">★ ★ ★★ ★ </span>
+				Premium 300 GSM cotton with vintage wash, custom construction, and hidden
+				nebula that glows
+			</p>
 		</section>
 	);
 }

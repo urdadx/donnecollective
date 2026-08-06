@@ -58,13 +58,10 @@ export default function WaitlistSection() {
 					<div className="relative p-7 sm:p-10 lg:p-14">
 						<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_0%_0%,rgba(255,176,138,0.1),transparent_45%)]" />
 						<div className="relative">
-							<p className="mb-5 text-[9px] tracking-[0.32em] text-[#ffc6aa]/65 uppercase">
-								Form
-							</p>
 							<h2
 								id="waitlist-title"
-								className="font-display max-w-lg text-xl leading-tight tracking-[0.02em] uppercase sm:text-3xl">
-								Join the List
+								className="font-display max-w-lg text-base leading-tight tracking-[0.02em] uppercase sm:text-2xl">
+								Join the Waitlist
 							</h2>
 							<p className="mt-4 max-w-md text-sm leading-6 text-white/55 sm:text-base sm:leading-7">
 								Be the first to know when the collection launches.
@@ -142,11 +139,17 @@ export default function WaitlistSection() {
 						<OverlayButton
 							type="submit"
 							disabled={joinWaitlistMutation.isPending}
-							label={joinWaitlistMutation.isPending ? "Joining..." : "Get Early Access"}
+							label={
+								joinWaitlistMutation.isPending
+									? "Joining..."
+									: "Get Early Access"
+							}
 							className="mt-7 h-14 w-full bg-[#fff7f1]/10"
 						/>
 						{error && (
-							<p role="alert" className="mt-3 text-center text-xs text-red-300">
+							<p
+								role="alert"
+								className="mt-3 text-center text-xs text-red-300">
 								{error}
 							</p>
 						)}

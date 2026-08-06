@@ -46,7 +46,7 @@ function HomeComponent() {
 			<header className="relative z-20 mx-auto flex w-full max-w-[1600px] items-center justify-between px-5 py-5 sm:px-8 lg:px-12 lg:py-7">
 				<a
 					href="#top"
-					className="font-display text-base tracking-[0.12em] text-white sm:text-lg">
+					className="font-display text-sm tracking-[0.12em] text-white sm:text-lg">
 					DONNÉ
 				</a>
 
@@ -61,7 +61,7 @@ function HomeComponent() {
 			<main
 				id="top"
 				className="relative z-10 mx-auto w-full max-w-[1600px] px-5 sm:px-8 lg:px-12">
-				<section className="relative z-10 mx-auto flex max-w-6xl items-center py-12 text-center sm:py-24">
+				<section className="relative z-10 mx-auto flex max-w-6xl items-center py-24 text-center sm:py-30">
 					<div className="w-full">
 						<h1 className="font-display mx-auto max-w-7xl text-[clamp(1.9rem,3vw,3.25rem)] leading-none tracking-[0.04em] uppercase">
 							{/* <motion.span
@@ -79,7 +79,8 @@ function HomeComponent() {
 							className="mx-auto mt-8 max-w-xl sm:mt-10">
 							<p className="mx-auto max-w-lg text-sm leading-6 text-white/62 sm:text-base sm:leading-7">
 								Inspired by the energy of the night, after dark
-								reflects confidence and the endless potential
+								reflects confidence, self discovery and the endless
+								potential
 							</p>
 						</motion.div>
 						<InlineWaitlistForm />
