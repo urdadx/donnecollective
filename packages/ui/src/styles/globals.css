@@ -134,7 +134,6 @@
     background:
       radial-gradient(circle at 50% 0%, rgb(255 255 255 / 22%), transparent 62%),
       rgb(255 255 255 / 8%);
-    backdrop-filter: blur(12px);
   }
 
   .linear-overlay {
@@ -142,14 +141,10 @@
       105deg,
       transparent 20%,
       rgb(255 255 255 / 8%) 38%,
-      rgb(255 255 255 / 55%) 50%,
+      rgb(255 255 255 / 50%) 50%,
       rgb(255 255 255 / 8%) 62%,
       transparent 80%
     );
-    transform: translateX(var(--x));
-  }
-
-  .linear-mask {
-    text-shadow: 0 0 18px rgb(255 255 255 / 35%);
+    will-change: transform;
   }
 }
