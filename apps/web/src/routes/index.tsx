@@ -8,7 +8,7 @@ import CollectionSection from "@/components/collection-section";
 import ContactDialog from "@/components/contact-dialog";
 import SocialLinks from "@/components/social-links";
 import WaitlistSection from "@/components/waitlist-section";
-import InlineWaitlistForm from "@/components/inline-waitlist-form";
+import OverlayButton from "@donnecollective/ui/components/overlay-button";
 
 export const Route = createFileRoute("/")({
 	component: HomeComponent,
@@ -23,6 +23,12 @@ function HomeComponent() {
 		animate: { opacity: 1, y: 0 },
 		transition: { duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] as const },
 	});
+
+	function scrollToWaitlist() {
+		document
+			.getElementById("waitlist")
+			?.scrollIntoView({ behavior: "smooth", block: "start" });
+	}
 
 	return (
 		<div className="waitlist-page relative min-h-svh overflow-hidden bg-[#050403] text-[#f7f3ed] selection:bg-[#ffb285]/30">
@@ -73,7 +79,6 @@ function HomeComponent() {
 								After Dark
 							</motion.span>
 						</h1>
-
 						<motion.div
 							{...reveal(0.3)}
 							className="mx-auto mt-8 max-w-xl sm:mt-10">
@@ -83,7 +88,12 @@ function HomeComponent() {
 								potential
 							</p>
 						</motion.div>
-						<InlineWaitlistForm />
+						<OverlayButton
+							type="submit"
+							label="Get Early Access"
+							onClick={scrollToWaitlist}
+							className="mt-8 h-12 max-w-3xl py-3  bg-[#fff7f1]/10"
+						/>{" "}
 					</div>
 				</section>
 
