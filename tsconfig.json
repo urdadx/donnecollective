@@ -1,0 +1,3 @@
+{
+  "extends": "@donnecollective/config/tsconfig.base.json"
+}
