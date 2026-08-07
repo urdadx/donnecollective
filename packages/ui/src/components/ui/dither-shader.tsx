@@ -93,7 +93,7 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-export const DitherShader: React.FC<DitherShaderProps> = ({
+const DitherShaderComponent: React.FC<DitherShaderProps> = ({
   src,
   gridSize = 4,
   ditherMode = "bayer",
@@ -456,5 +456,7 @@ export const DitherShader: React.FC<DitherShaderProps> = ({
     </div>
   );
 };
+
+export const DitherShader = React.memo(DitherShaderComponent);
 
 export default DitherShader;
