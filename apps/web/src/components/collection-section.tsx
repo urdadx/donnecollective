@@ -46,8 +46,8 @@ function CollectionCard({ item, eager = false, marquee = false, onClick }: Colle
 				<div className="pointer-events-none absolute inset-0 bg-[linear-gradient(145deg,rgba(255,255,255,0.06),transparent_35%,rgba(107,86,255,0.06))]" />
 			</div>
 			<div className="mt-2 flex flex-col gap-1 px-1 text-[7px] tracking-[0.12em] uppercase sm:mt-3 sm:flex-row sm:items-center sm:justify-between sm:text-[9px] sm:tracking-[0.18em]">
-				<p className="truncate text-white/70">{item.name}</p>
-				<p className="text-white/30">{item.view}</p>
+				<p className="truncate text-white/70 text-xs">{item.name}</p>
+				<p className="text-white/50">{item.view}</p>
 			</div>
 		</button>
 	);
