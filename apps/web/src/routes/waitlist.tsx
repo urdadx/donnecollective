@@ -43,10 +43,12 @@ type WaitlistEntry = {
 };
 
 function toCsvRow(values: Array<string | number | null>): string {
-	return values.map((value) => {
-		const str = value === null ? "" : String(value);
-		return `"${str.replace(/"/g, '""')}"`;
-	}).join(",");
+	return values
+		.map((value) => {
+			const str = value === null ? "" : String(value);
+			return `"${str.replace(/"/g, '""')}"`;
+		})
+		.join(",");
 }
 
 function downloadBlob(blob: Blob, filename: string) {
@@ -118,8 +120,7 @@ function WaitlistDashboard() {
 			}
 		}
 		document.addEventListener("pointerdown", onPointerDown);
-		return () =>
-			document.removeEventListener("pointerdown", onPointerDown);
+		return () => document.removeEventListener("pointerdown", onPointerDown);
 	}, [isExportOpen]);
 
 	function handleExport(format: "csv" | "pdf") {
@@ -272,13 +273,28 @@ function WaitlistDashboard() {
 						</h1>
 					</div>
 					<div className="flex gap-3">
+						<button
+							type="button"
+							disabled={waitlistMutation.isPending}
+							onClick={() => waitlistMutation.mutate({ password })}
+							className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[10px] tracking-[0.14em] uppercase transition hover:bg-white/8 disabled:opacity-60">
+							<RefreshCw
+								className={`size-3.5 ${waitlistMutation.isPending ? "animate-spin" : ""}`}
+							/>
+							Refresh
+						</button>
+						<button
+							type="button"
+							onClick={lock}
+							className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[10px] tracking-[0.14em] uppercase transition hover:bg-white/8">
+							<LogOut className="size-3.5" />
+							Lock
+						</button>
 						<div className="relative" ref={exportMenuRef}>
 							<button
 								type="button"
 								disabled={entries.length === 0}
-								onClick={() =>
-									setIsExportOpen((open) => !open)
-								}
+								onClick={() => setIsExportOpen((open) => !open)}
 								className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[10px] tracking-[0.14em] uppercase transition hover:bg-white/8 disabled:opacity-60">
 								<Download className="size-3.5" />
 								Export
@@ -301,23 +317,6 @@ function WaitlistDashboard() {
 								</div>
 							)}
 						</div>
-						<button
-							type="button"
-							disabled={waitlistMutation.isPending}
-							onClick={() => waitlistMutation.mutate({ password })}
-							className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[10px] tracking-[0.14em] uppercase transition hover:bg-white/8 disabled:opacity-60">
-							<RefreshCw
-								className={`size-3.5 ${waitlistMutation.isPending ? "animate-spin" : ""}`}
-							/>
-							Refresh
-						</button>
-						<button
-							type="button"
-							onClick={lock}
-							className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[10px] tracking-[0.14em] uppercase transition hover:bg-white/8">
-							<LogOut className="size-3.5" />
-							Lock
-						</button>
 					</div>
 				</header>
 

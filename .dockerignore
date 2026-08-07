@@ -26,3 +26,8 @@ docker-compose.yml
 **/.env
 **/.env.*
 !**/.env.example
+
+# Keep the local SQLite DB out of build context/image layers
+**/*.db
+**/*.sqlite
+**/*.sqlite3
