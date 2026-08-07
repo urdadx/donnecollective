@@ -28,12 +28,14 @@ function HomeComponent() {
 			<div className="galaxy-drift pointer-events-none fixed inset-0">
 				<DitherShader
 					src={galaxyImage}
-					gridSize={3}
-					ditherMode="bayer"
-					colorMode="original"
-					brightness={-0.14}
-					contrast={1.18}
-					threshold={0.38}
+					gridSize={1}
+					ditherMode="noise"
+					colorMode="duotone"
+					primaryColor="#04070f"
+					secondaryColor="#9fc4ff"
+					brightness={0.15}
+					contrast={1.6}
+					threshold={0.45}
 					className="h-full w-full opacity-70"
 				/>
 			</div>
