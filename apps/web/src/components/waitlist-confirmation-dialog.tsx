@@ -4,7 +4,7 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "@donnecollective/ui/components/dialog";
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 
 import SocialLinks from "@/components/social-links";
@@ -39,6 +39,13 @@ export default function WaitlistConfirmationDialog({
 			<DialogContent
 				showCloseButton={false}
 				className="overflow-hidden border border-white/15 bg-[#0a0808]/95 p-0 text-white shadow-[0_30px_120px_rgba(0,0,0,0.75)] ring-0 backdrop-blur-2xl sm:max-w-lg">
+				<button
+					type="button"
+					onClick={() => onOpenChange(false)}
+					aria-label="Close"
+					className="absolute right-4 top-4 z-20 flex size-9 items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-white/35 hover:bg-white/10 hover:text-white">
+					<X className="size-4" />
+				</button>
 				{!reduceMotion && (
 					<div
 						className="pointer-events-none absolute inset-0 overflow-hidden"
