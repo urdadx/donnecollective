@@ -68,7 +68,7 @@ function HomeComponent() {
 								After Dark
 							</span>
 						</h1>
-						<div className="mx-auto mt-8 max-w-2xl sm:mt-10">
+						<div className="mx-auto mt-8 max-w-xl sm:mt-10">
 							<p className="mx-auto max-w-xl text-sm leading-6 text-white/62 sm:text-base sm:leading-7">
 								Inspired by the energy of the night, after dark
 								reflects confidence, self discovery and endless
