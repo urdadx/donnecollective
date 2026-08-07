@@ -22,6 +22,8 @@
     "@trpc/server": "catalog:",
     "@trpc/tanstack-react-query": "^11.18.0",
     "dotenv": "catalog:",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.8",
     "lucide-react": "catalog:",
     "motion": "^13.0.0",
     "next-themes": "catalog:",

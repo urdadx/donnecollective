@@ -1,12 +1,24 @@
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { LockKeyhole, LogOut, Pencil, RefreshCw, Trash2, UserCircle, X } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { jsPDF } from "jspdf";
+import autoTable from "jspdf-autotable";
+import {
+	ChevronDown,
+	Download,
+	LockKeyhole,
+	LogOut,
+	Pencil,
+	RefreshCw,
+	Trash2,
+	UserCircle,
+	X,
+} from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { trpc } from "@/utils/trpc";
 
-export const Route = createFileRoute("/waitlist-dashboard")({
+export const Route = createFileRoute("/waitlist")({
 	component: WaitlistDashboard,
 	head: () => ({
 		meta: [{ title: "Waitlist Dashboard | Donne Collective" }],
@@ -22,6 +34,66 @@ function formatDate(value: string) {
 
 const SIZES = ["xs", "s", "m", "l", "xl", "xxl"] as const;
 
+type WaitlistEntry = {
+	id: number;
+	firstName: string;
+	email: string;
+	preferredSize: (typeof SIZES)[number] | null;
+	createdAt: string;
+};
+
+function toCsvRow(values: Array<string | number | null>): string {
+	return values.map((value) => {
+		const str = value === null ? "" : String(value);
+		return `"${str.replace(/"/g, '""')}"`;
+	}).join(",");
+}
+
+function downloadBlob(blob: Blob, filename: string) {
+	const url = URL.createObjectURL(blob);
+	const anchor = document.createElement("a");
+	anchor.href = url;
+	anchor.download = filename;
+	anchor.click();
+	URL.revokeObjectURL(url);
+}
+
+function exportCsv(entries: WaitlistEntry[]) {
+	const header = ["Name", "Email", "Size", "Joined"];
+	const rows = entries.map((entry) => [
+		entry.firstName,
+		entry.email,
+		entry.preferredSize ?? "",
+		formatDate(entry.createdAt),
+	]);
+	const csv = [header, ...rows].map(toCsvRow).join("\n");
+	downloadBlob(
+		new Blob([csv], { type: "text/csv;charset=utf-8;" }),
+		`waitlist-${new Date().toISOString().slice(0, 10)}.csv`,
+	);
+}
+
+function exportPdf(entries: WaitlistEntry[]) {
+	const doc = new jsPDF({ orientation: "landscape" });
+	doc.setFontSize(16);
+	doc.text("Waitlist Dashboard", 14, 16);
+	doc.setFontSize(9);
+	doc.text(`Donne Collective — ${entries.length} signups`, 14, 22);
+	autoTable(doc, {
+		startY: 28,
+		head: [["Name", "Email", "Size", "Joined"]],
+		body: entries.map((entry) => [
+			entry.firstName,
+			entry.email,
+			entry.preferredSize ?? "",
+			formatDate(entry.createdAt),
+		]),
+		styles: { fontSize: 9 },
+		headStyles: { fillColor: [40, 30, 25] },
+	});
+	doc.save(`waitlist-${new Date().toISOString().slice(0, 10)}.pdf`);
+}
+
 function WaitlistDashboard() {
 	const [password, setPassword] = useState("");
 	const [isUnlocked, setIsUnlocked] = useState(false);
@@ -32,6 +104,35 @@ function WaitlistDashboard() {
 	const [editFirstName, setEditFirstName] = useState("");
 	const [editEmail, setEditEmail] = useState("");
 	const [editSize, setEditSize] = useState<(typeof SIZES)[number] | "">("");
+	const [isExportOpen, setIsExportOpen] = useState(false);
+	const exportMenuRef = useRef<HTMLDivElement>(null);
+
+	useEffect(() => {
+		if (!isExportOpen) return;
+		function onPointerDown(event: PointerEvent) {
+			if (
+				exportMenuRef.current &&
+				!exportMenuRef.current.contains(event.target as Node)
+			) {
+				setIsExportOpen(false);
+			}
+		}
+		document.addEventListener("pointerdown", onPointerDown);
+		return () =>
+			document.removeEventListener("pointerdown", onPointerDown);
+	}, [isExportOpen]);
+
+	function handleExport(format: "csv" | "pdf") {
+		const entries = (waitlistMutation.data ?? []) as WaitlistEntry[];
+		if (entries.length === 0) {
+			toast.error("No entries to export");
+			return;
+		}
+		if (format === "csv") exportCsv(entries);
+		else exportPdf(entries);
+		setIsExportOpen(false);
+		toast.success(`${format.toUpperCase()} exported`);
+	}
 
 	async function unlock(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -171,6 +272,35 @@ function WaitlistDashboard() {
 						</h1>
 					</div>
 					<div className="flex gap-3">
+						<div className="relative" ref={exportMenuRef}>
+							<button
+								type="button"
+								disabled={entries.length === 0}
+								onClick={() =>
+									setIsExportOpen((open) => !open)
+								}
+								className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[10px] tracking-[0.14em] uppercase transition hover:bg-white/8 disabled:opacity-60">
+								<Download className="size-3.5" />
+								Export
+								<ChevronDown className="size-3.5" />
+							</button>
+							{isExportOpen && (
+								<div className="absolute right-0 z-30 mt-2 w-40 overflow-hidden border border-white/12 bg-[#0c0a08] shadow-2xl">
+									<button
+										type="button"
+										onClick={() => handleExport("csv")}
+										className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-[10px] tracking-[0.14em] uppercase transition hover:bg-white/8">
+										CSV
+									</button>
+									<button
+										type="button"
+										onClick={() => handleExport("pdf")}
+										className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-[10px] tracking-[0.14em] uppercase transition hover:bg-white/8">
+										PDF
+									</button>
+								</div>
+							)}
+						</div>
 						<button
 							type="button"
 							disabled={waitlistMutation.isPending}
