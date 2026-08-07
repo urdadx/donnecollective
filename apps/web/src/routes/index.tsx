@@ -1,6 +1,5 @@
 import { DitherShader } from "@donnecollective/ui/components/ui/dither-shader";
 import { createFileRoute } from "@tanstack/react-router";
-import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 
 import galaxyImage from "@/assets/galaxy_one.jpg";
@@ -16,13 +15,6 @@ export const Route = createFileRoute("/")({
 
 function HomeComponent() {
 	const [isContactOpen, setIsContactOpen] = useState(false);
-	const reduceMotion = useReducedMotion();
-
-	const reveal = (delay: number) => ({
-		initial: reduceMotion ? false : { opacity: 0, y: 24 },
-		animate: { opacity: 1, y: 0 },
-		transition: { duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] as const },
-	});
 
 	function scrollToWaitlist() {
 		document
@@ -70,24 +62,17 @@ function HomeComponent() {
 				<section className="relative z-10 mx-auto flex max-w-6xl items-center py-24 text-center sm:py-30">
 					<div className="w-full">
 						<h1 className="font-display mx-auto max-w-7xl text-[clamp(1.9rem,3vw,3.25rem)] leading-none tracking-[0.04em] uppercase">
-							{/* <motion.span
-								{...reveal(0.12)}
-								className="block"></motion.span> */}
-							<motion.span
-								{...reveal(0.2)}
-								className="mt-[0.16em] block bg-[linear-gradient(105deg,#fff_15%,#f0b08f_55%,#a89dff)] bg-clip-text text-transparent">
+							<span className="mt-[0.16em] block bg-[linear-gradient(105deg,#fff_15%,#f0b08f_55%,#a89dff)] bg-clip-text text-transparent">
 								After Dark
-							</motion.span>
+							</span>
 						</h1>
-						<motion.div
-							{...reveal(0.3)}
-							className="mx-auto mt-8 max-w-xl sm:mt-10">
+						<div className="mx-auto mt-8 max-w-xl sm:mt-10">
 							<p className="mx-auto max-w-lg text-sm leading-6 text-white/62 sm:text-base sm:leading-7">
 								Inspired by the energy of the night, after dark
 								reflects confidence, self discovery and endless
 								potential
 							</p>
-						</motion.div>
+						</div>
 						<OverlayButton
 							type="submit"
 							label="Get Early Access"
