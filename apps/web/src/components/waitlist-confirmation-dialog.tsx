@@ -76,9 +76,6 @@ export default function WaitlistConfirmationDialog({
 				)}
 
 				<div className="relative z-10 p-7 sm:p-9">
-					<p className="mb-5 text-[9px] tracking-[0.3em] text-[#ffc6aa]/70 uppercase">
-						Confirmed
-					</p>
 					<DialogTitle className="font-display text-2xl leading-tight tracking-[0.03em] uppercase sm:text-3xl">
 						You’re on the list.
 					</DialogTitle>
@@ -87,7 +84,7 @@ export default function WaitlistConfirmationDialog({
 					</DialogDescription>
 
 					<p className="mb-4 text-xs tracking-[0.18em] text-white/45 uppercase">
-						You’ll receive:
+						You'll receive:
 					</p>
 					<ul className="space-y-4">
 						{benefits.map((benefit, index) => (
