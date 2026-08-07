@@ -79,8 +79,6 @@ export default function WaitlistConfirmationDialog({
 						Be the first to know when the collection launches.
 					</DialogDescription>
 
-					<div className="my-7 h-px bg-white/10" />
-
 					<p className="mb-4 text-xs tracking-[0.18em] text-white/45 uppercase">
 						You’ll receive:
 					</p>
