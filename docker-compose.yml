@@ -37,8 +37,6 @@ services:
     environment:
       CORS_ORIGIN: http://localhost:3001
       DATABASE_URL: file:/data/local.db
-    volumes:
-      - waitlist-db:/data
     healthcheck:
       test:
         [
@@ -52,6 +50,3 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
-
-volumes:
-  waitlist-db:
