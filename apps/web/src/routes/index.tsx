@@ -84,7 +84,7 @@ function HomeComponent() {
 							className="mx-auto mt-8 max-w-xl sm:mt-10">
 							<p className="mx-auto max-w-lg text-sm leading-6 text-white/62 sm:text-base sm:leading-7">
 								Inspired by the energy of the night, after dark
-								reflects confidence, self discovery and the endless
+								reflects confidence, self discovery and endless
 								potential
 							</p>
 						</motion.div>
