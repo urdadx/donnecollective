@@ -2,7 +2,7 @@ import { DitherShader } from "@donnecollective/ui/components/ui/dither-shader";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
-import galaxyImage from "@/assets/galaxy_one.jpg";
+import galaxyImage from "@/assets/galaxy.avif";
 import CollectionSection from "@/components/collection-section";
 import ContactDialog from "@/components/contact-dialog";
 import SocialLinks from "@/components/social-links";
@@ -70,7 +70,7 @@ function HomeComponent() {
 							<p className="mx-auto max-w-lg text-sm leading-6 text-white/62 sm:text-base sm:leading-7">
 								Inspired by the energy of the night, after dark
 								reflects confidence, self discovery and endless
-								potential
+								potential within us all
 							</p>
 						</div>
 						<OverlayButton
