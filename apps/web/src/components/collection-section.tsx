@@ -1,7 +1,7 @@
-import blackBack from "@/assets/clothes/black_back.PNG";
-import blackFront from "@/assets/clothes/black_front.PNG";
-import brownBack from "@/assets/clothes/brown_back.PNG";
-import brownFront from "@/assets/clothes/brown_front.PNG";
+import blackBack from "@/assets/clothes/black_back.avif";
+import blackFront from "@/assets/clothes/black_front.avif";
+import brownBack from "@/assets/clothes/brown_back.avif";
+import brownFront from "@/assets/clothes/brown_front.avif";
 
 const collection = [
 	{ src: blackFront, name: "Midnight", view: "Front" },
