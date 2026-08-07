@@ -122,16 +122,28 @@ export default function WaitlistSection() {
 								<select
 									name="preferredSize"
 									defaultValue=""
-									className={`${fieldClassName} appearance-none text-white/80`}>
+									className="mt-2 h-12 w-full border border-white/12  px-3 text-sm  outline-none transition focus:border-[#ffc3a3]/50 focus:shadow-[0_0_0_4px_rgba(255,183,141,0.06)]">
 									<option value="" disabled>
 										Select a size
 									</option>
-									<option value="xs">XS</option>
-									<option value="s">S</option>
-									<option value="m">M</option>
-									<option value="l">L</option>
-									<option value="xl">XL</option>
-									<option value="xxl">XXL</option>
+									<option value="xs" className="text-black/80">
+										XS
+									</option>
+									<option value="s" className="text-black/80">
+										S
+									</option>
+									<option value="m" className="text-black/80">
+										M
+									</option>
+									<option value="l" className="text-black/80">
+										L
+									</option>
+									<option value="xl" className="text-black/80">
+										XL
+									</option>
+									<option value="xxl" className="text-black/80">
+										XXL
+									</option>
 								</select>
 							</label>
 						</div>
