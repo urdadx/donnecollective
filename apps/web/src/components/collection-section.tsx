@@ -6,11 +6,7 @@ import {
 	CarouselItem,
 	CarouselNavigation,
 } from "@donnecollective/ui/components/carousel";
-import {
-	Dialog,
-	DialogContent,
-	DialogTitle,
-} from "@donnecollective/ui/components/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@donnecollective/ui/components/dialog";
 import blackBack from "@/assets/clothes/black_back.avif";
 import blackFront from "@/assets/clothes/black_front.avif";
 import brownBack from "@/assets/clothes/brown_back.avif";
@@ -30,12 +26,7 @@ interface CollectionCardProps {
 	onClick?: () => void;
 }
 
-function CollectionCard({
-	item,
-	eager = false,
-	marquee = false,
-	onClick,
-}: CollectionCardProps) {
+function CollectionCard({ item, eager = false, marquee = false, onClick }: CollectionCardProps) {
 	return (
 		<button
 			type="button"
@@ -43,7 +34,7 @@ function CollectionCard({
 			aria-label={`View ${item.name} shirt, ${item.view.toLowerCase()} view`}
 			className={cn(
 				"group cursor-pointer text-left",
-				marquee ? "w-[clamp(300px,29vw,460px)] shrink-0" : "w-full min-w-0",
+				marquee ? "w-[clamp(320px,48vw,460px)] shrink-0" : "w-full min-w-0",
 			)}>
 			<div className="relative aspect-3/2 overflow-hidden border border-white/10 bg-black/60">
 				<img
@@ -121,7 +112,7 @@ export default function CollectionSection() {
 
 			<Dialog open={lightboxIndex !== null} onOpenChange={() => setLightboxIndex(null)}>
 				<DialogContent
-					className="max-w-[calc(100%-1.5rem)] rounded-none bg-transparent p-0 text-white ring-0 sm:max-w-2xl"
+					className="max-w-[calc(100%-1.5rem)]  rounded-none bg-transparent p-0 text-white ring-0 sm:max-w-2xl"
 					showCloseButton={false}>
 					<DialogTitle className="sr-only">
 						{collection[lightboxIndex ?? 0].name} -{" "}
@@ -131,19 +122,23 @@ export default function CollectionSection() {
 						index={lightboxIndex ?? 0}
 						onIndexChange={(i) => setLightboxIndex(i)}
 						disableDrag={false}
-						className="overflow-hidden rounded-none">
+						className="overflow-hidden rounded-none h-full">
 						<CarouselContent>
 							{collection.map((item) => (
 								<CarouselItem key={item.src}>
-									<div className="relative aspect-4/3 w-full overflow-hidden bg-black">
+									<div className="relative aspect-3/2 w-full overflow-hidden bg-black sm:aspect-4/3">
 										<img
 											src={item.src}
 											alt={`${item.name} shirt, ${item.view.toLowerCase()} view`}
 											className="h-full w-full object-contain p-2"
 										/>
-										<div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-1 bg-gradient-to-t from-black/80 to-transparent p-4 text-[9px] tracking-[0.16em] uppercase sm:text-[11px]">
-											<p className="text-white/90">{item.name}</p>
-											<p className="text-white/50">{item.view}</p>
+										<div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-1 bg-linear-to-t from-black/80 to-transparent p-4 text-[9px] tracking-[0.16em] uppercase sm:text-[11px]">
+											<p className="text-white/90">
+												{item.name}
+											</p>
+											<p className="text-white/50">
+												{item.view}
+											</p>
 										</div>
 									</div>
 								</CarouselItem>
