@@ -79,11 +79,11 @@ export default function WaitlistConfirmationDialog({
 					<DialogTitle className="font-display text-2xl leading-tight tracking-[0.03em] uppercase sm:text-3xl">
 						You’re on the list.
 					</DialogTitle>
-					<DialogDescription className="mt-3 text-sm leading-6 text-white/55 sm:text-base">
+					<DialogDescription className="mt-5 text-sm leading-6 text-white/55 sm:text-base">
 						Be the first to know when the collection launches.
 					</DialogDescription>
 
-					<ul className="space-y-4 mt-4">
+					<ul className="space-y-4 mt-7">
 						{benefits.map((benefit, index) => (
 							<motion.li
 								key={benefit}
@@ -106,7 +106,7 @@ export default function WaitlistConfirmationDialog({
 					</ul>
 
 					<div className="mt-4 pt-6">
-						<p className="mb-3 text-center text-sm font-semibold tracking-[0.24em] text-white/35 uppercase">
+						<p className="mb-5 text-center text-sm font-semibold tracking-[0.24em] text-white/35 uppercase">
 							Follow us on
 						</p>
 						<SocialLinks />

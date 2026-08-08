@@ -30,7 +30,7 @@ const waitlistRouter = router({
     }),
   list: publicProcedure
     .input(z.object({ password: z.string() }))
-    .mutation(async ({ input }) => {
+    .query(async ({ input }) => {
       if (input.password !== env.WAITLIST_DASHBOARD_PASSWORD) {
         throw new TRPCError({ code: "UNAUTHORIZED", message: "Incorrect password" });
       }

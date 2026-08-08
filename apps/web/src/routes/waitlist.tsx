@@ -1,4 +1,8 @@
-import { useMutation } from "@tanstack/react-query";
+import {
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -99,9 +103,41 @@ function exportPdf(entries: WaitlistEntry[]) {
 function WaitlistDashboard() {
 	const [password, setPassword] = useState("");
 	const [isUnlocked, setIsUnlocked] = useState(false);
-	const waitlistMutation = useMutation(trpc.waitlist.list.mutationOptions());
-	const updateMutation = useMutation(trpc.waitlist.update.mutationOptions());
-	const deleteMutation = useMutation(trpc.waitlist.delete.mutationOptions());
+	const [isChecking, setIsChecking] = useState(false);
+	const [unlockFailed, setUnlockFailed] = useState(false);
+	const queryClient = useQueryClient();
+	const waitlistQuery = useQuery(
+		trpc.waitlist.list.queryOptions(
+			{ password },
+			{
+				enabled: isUnlocked,
+				retry: false,
+			},
+		),
+	);
+	const updateMutation = useMutation(
+		trpc.waitlist.update.mutationOptions({
+			onSuccess: () => {
+				toast.success("Entry updated");
+				setEditingId(null);
+				queryClient.invalidateQueries({
+					queryKey: trpc.waitlist.list.queryKey({ password }),
+				});
+			},
+		}),
+	);
+	const deleteMutation = useMutation(
+		trpc.waitlist.delete.mutationOptions({
+			onSuccess: (result) => {
+				if (result.deleted) {
+					toast.success("Entry deleted");
+					queryClient.invalidateQueries({
+						queryKey: trpc.waitlist.list.queryKey({ password }),
+					});
+				}
+			},
+		}),
+	);
 	const [editingId, setEditingId] = useState<number | null>(null);
 	const [editFirstName, setEditFirstName] = useState("");
 	const [editEmail, setEditEmail] = useState("");
@@ -124,7 +160,7 @@ function WaitlistDashboard() {
 	}, [isExportOpen]);
 
 	function handleExport(format: "csv" | "pdf") {
-		const entries = (waitlistMutation.data ?? []) as WaitlistEntry[];
+		const entries = (waitlistQuery.data ?? []) as WaitlistEntry[];
 		if (entries.length === 0) {
 			toast.error("No entries to export");
 			return;
@@ -137,23 +173,37 @@ function WaitlistDashboard() {
 
 	async function unlock(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		setUnlockFailed(false);
+		setIsChecking(true);
 
 		try {
-			await waitlistMutation.mutateAsync({ password });
+			await queryClient.fetchQuery(
+				trpc.waitlist.list.queryOptions(
+					{ password },
+					{ retry: false },
+				),
+			);
 			setIsUnlocked(true);
 		} catch {
+			setUnlockFailed(true);
+			setPassword("");
 			setIsUnlocked(false);
+		} finally {
+			setIsChecking(false);
 		}
 	}
 
 	function lock() {
 		setPassword("");
+		setUnlockFailed(false);
 		setIsUnlocked(false);
-		waitlistMutation.reset();
+		queryClient.removeQueries({
+			queryKey: trpc.waitlist.list.queryKey({ password }),
+		});
 		setEditingId(null);
 	}
 
-	function startEdit(entry: NonNullable<typeof waitlistMutation.data>[number]) {
+	function startEdit(entry: NonNullable<typeof waitlistQuery.data>[number]) {
 		setEditingId(entry.id);
 		setEditFirstName(entry.firstName);
 		setEditEmail(entry.email);
@@ -168,38 +218,19 @@ function WaitlistDashboard() {
 		event.preventDefault();
 		if (editingId === null) return;
 
-		await updateMutation.mutateAsync(
-			{
-				password,
-				id: editingId,
-				firstName: editFirstName,
-				email: editEmail,
-				preferredSize: editSize === "" ? null : editSize,
-			},
-			{
-				onSuccess: () => {
-					toast.success("Entry updated");
-					setEditingId(null);
-					waitlistMutation.mutate({ password });
-				},
-			},
-		);
+		await updateMutation.mutateAsync({
+			password,
+			id: editingId,
+			firstName: editFirstName,
+			email: editEmail,
+			preferredSize: editSize === "" ? null : editSize,
+		});
 	}
 
 	async function handleDelete(id: number) {
 		if (!window.confirm("Delete this waitlist entry?")) return;
 
-		await deleteMutation.mutateAsync(
-			{ password, id },
-			{
-				onSuccess: (result) => {
-					if (result.deleted) {
-						toast.success("Entry deleted");
-						waitlistMutation.mutate({ password });
-					}
-				},
-			},
-		);
+		await deleteMutation.mutateAsync({ password, id });
 	}
 
 	if (!isUnlocked) {
@@ -237,16 +268,16 @@ function WaitlistDashboard() {
 								className="mt-2 h-12 w-full border border-white/12 bg-black/30 px-4 text-sm outline-none transition focus:border-[#ffc3a3]/50"
 							/>
 						</label>
-						{waitlistMutation.isError && (
+						{unlockFailed && (
 							<p role="alert" className="mt-3 text-xs text-red-300">
 								Incorrect password.
 							</p>
 						)}
 						<button
 							type="submit"
-							disabled={waitlistMutation.isPending}
+							disabled={isChecking}
 							className="mt-6 h-12 w-full rounded-full border border-white/20 bg-white/10 text-xs tracking-[0.16em] uppercase transition hover:bg-white/15 disabled:opacity-60">
-							{waitlistMutation.isPending
+							{isChecking
 								? "Checking..."
 								: "Open dashboard"}
 						</button>
@@ -256,7 +287,7 @@ function WaitlistDashboard() {
 		);
 	}
 
-	const entries = waitlistMutation.data ?? [];
+	const entries = waitlistQuery.data ?? [];
 
 	return (
 		<main className="min-h-svh bg-[#050403] px-5 py-8 text-white sm:px-8 lg:px-12">
@@ -275,11 +306,17 @@ function WaitlistDashboard() {
 					<div className="flex gap-3">
 						<button
 							type="button"
-							disabled={waitlistMutation.isPending}
-							onClick={() => waitlistMutation.mutate({ password })}
+							disabled={waitlistQuery.isFetching}
+							onClick={() =>
+								queryClient.invalidateQueries({
+										queryKey: trpc.waitlist.list.queryKey(
+											{ password },
+										),
+									})
+							}
 							className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[10px] tracking-[0.14em] uppercase transition hover:bg-white/8 disabled:opacity-60">
 							<RefreshCw
-								className={`size-3.5 ${waitlistMutation.isPending ? "animate-spin" : ""}`}
+								className={`size-3.5 ${waitlistQuery.isFetching ? "animate-spin" : ""}`}
 							/>
 							Refresh
 						</button>
