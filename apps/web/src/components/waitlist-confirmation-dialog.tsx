@@ -107,7 +107,7 @@ export default function WaitlistConfirmationDialog({
 
 					<div className="mt-4 pt-6">
 						<p className="mb-3 text-center text-sm font-semibold tracking-[0.24em] text-white/35 uppercase">
-							Follow me on
+							Follow us on
 						</p>
 						<SocialLinks />
 					</div>
