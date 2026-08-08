@@ -83,10 +83,7 @@ export default function WaitlistConfirmationDialog({
 						Be the first to know when the collection launches.
 					</DialogDescription>
 
-					<p className="my-4 text-xs tracking-[0.18em] text-white/45 uppercase">
-						You'll receive:
-					</p>
-					<ul className="space-y-4">
+					<ul className="space-y-4 mt-4">
 						{benefits.map((benefit, index) => (
 							<motion.li
 								key={benefit}
