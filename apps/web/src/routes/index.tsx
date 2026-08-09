@@ -29,7 +29,7 @@ function HomeComponent() {
 				<DitherShader
 					src={galaxyImage}
 					gridSize={1}
-					ditherMode="noise"
+					ditherMode="bayer"
 					colorMode="duotone"
 					primaryColor="#04070f"
 					secondaryColor="#9fc4ff"
@@ -41,7 +41,6 @@ function HomeComponent() {
 			</div>
 			<div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_67%_43%,transparent_0%,rgba(5,4,3,0.18)_30%,rgba(5,4,3,0.9)_78%),linear-gradient(180deg,rgba(5,4,3,0.35),rgba(5,4,3,0.76))]" />
 			<div className="space-grid pointer-events-none fixed inset-0 opacity-25" />
-			<div className="grain pointer-events-none fixed inset-0 z-30 opacity-30" />
 
 			<header className="relative z-20 mx-auto flex w-full max-w-[1600px] items-center justify-between px-5 py-5 sm:px-8 lg:px-12 lg:py-7">
 				<a
