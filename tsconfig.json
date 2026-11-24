@@ -1,0 +1,3 @@
+{
+  "extends": "@robert-collection/config/tsconfig.base.json"
+}

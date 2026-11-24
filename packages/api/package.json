@@ -1,0 +1,22 @@
+{
+  "name": "@robert-collection/api",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@robert-collection/auth": "workspace:*",
+    "@robert-collection/db": "workspace:*",
+    "@trpc/client": "catalog:",
+    "@trpc/server": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@robert-collection/config": "workspace:*",
+    "typescript": "catalog:"
+  }
+}
