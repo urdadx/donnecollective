@@ -1,13 +1,11 @@
 import { Button } from "@robert-collection/ui/components/button";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ExternalLink, Inbox, LayoutDashboard, LogOut, Package, ShoppingBag } from "lucide-react";
-import { useEffect } from "react";
 
+import { useAdminTheme } from "@/components/admin/use-admin-theme";
 import Loader from "@/components/loader";
-import { authClient } from "@/lib/auth-client";
-
-import "@/components/admin/admin.css";
+import { adminLogout } from "@/lib/admin-auth";
 import { trpc } from "@/utils/trpc";
 
 export const Route = createFileRoute("/_auth/admin")({
@@ -23,32 +21,30 @@ const NAV = [
 
 function AdminLayout() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const me = useQuery({ ...trpc.admin.me.queryOptions(), retry: false });
+  useAdminTheme();
 
-  // The admin theme lives on <html> so dialogs and sheets rendered in portals pick it up too.
-  useEffect(() => {
-    document.documentElement.classList.add("donne-admin");
-    return () => document.documentElement.classList.remove("donne-admin");
-  }, []);
-
-  const signOut = () =>
-    authClient.signOut({ fetchOptions: { onSuccess: () => navigate({ to: "/login" }) } });
+  const signOut = async () => {
+    await adminLogout();
+    queryClient.removeQueries({ queryKey: trpc.admin.pathKey() });
+    navigate({ to: "/login" });
+  };
 
   if (me.isPending) return <Loader />;
 
   if (me.isError) {
     return (
       <div className="mx-auto flex min-h-svh max-w-md flex-col items-center justify-center gap-6 px-4 text-center">
-        <h1 className="donne-admin__title">No admin access</h1>
+        <h1 className="donne-admin__title">Signed out</h1>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          This account isn't on the admin list. Sign in with an admin email, or ask the site owner to
-          add yours to <code>ADMIN_EMAILS</code>.
+          Your admin session has ended. Enter the admin password again to continue.
         </p>
         <div className="flex gap-2">
           <Button variant="outline" render={<Link to="/" />}>
             Back to shop
           </Button>
-          <Button onClick={signOut}>Sign out</Button>
+          <Button render={<Link to="/login" />}>Sign in</Button>
         </div>
       </div>
     );
@@ -87,9 +83,6 @@ function AdminLayout() {
           >
             <ExternalLink className="size-3.5" /> VIEW SHOP
           </a>
-          <p className="donne-admin__meta truncate" title={me.data.email}>
-            {me.data.email}
-          </p>
           <Button variant="outline" size="sm" className="w-fit" onClick={signOut}>
             <LogOut className="size-4" /> Sign out
           </Button>

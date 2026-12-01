@@ -18,6 +18,7 @@ export const productsRouter = router({
         currency: product.currency,
         image: product.image,
         sizes: product.sizes,
+        colors: product.colors,
       })
       .from(product)
       .where(eq(product.status, "published"))
@@ -60,6 +61,7 @@ const cartInput = z.object({
       z.object({
         productId: z.string().min(1).max(100),
         size: z.string().trim().max(40).nullable(),
+        color: z.string().trim().max(40).nullable().default(null),
         quantity: z.number().int().min(1).max(MAX_QUANTITY),
       }),
     )
@@ -113,17 +115,23 @@ export const checkoutRouter = router({
   start: publicProcedure.input(cartInput).mutation(async ({ ctx, input }) => {
     const payments = ctx.payments;
     const paymentEmail = input.customer.email || ctx.shopEmail;
-    if (!payments || !paymentEmail) {
+    if (!paymentEmail) {
+      throw badRequest("Please enter an email address for your receipt.");
+    }
+    if (!payments) {
       throw new TRPCError({
         code: "PRECONDITION_FAILED",
         message: "Payments are not configured yet. Please try again later.",
       });
     }
 
-    // Merge duplicate lines (same product and size).
-    const lines = new Map<string, { productId: string; size: string | null; quantity: number }>();
+    // Merge duplicate lines (same product, size and colour).
+    const lines = new Map<
+      string,
+      { productId: string; size: string | null; color: string | null; quantity: number }
+    >();
     for (const item of input.items) {
-      const key = `${item.productId}\u0000${item.size ?? ""}`;
+      const key = `${item.productId}\u0000${item.size ?? ""}\u0000${item.color ?? ""}`;
       const existing = lines.get(key);
       if (existing) existing.quantity += item.quantity;
       else lines.set(key, { ...item });
@@ -146,12 +154,17 @@ export const checkoutRouter = router({
       if (sizes.length > 0 && (!line.size || !sizes.includes(line.size))) {
         throw badRequest(`Choose an available size for ${p.name}.`);
       }
+      const colors = p.colors.map((c) => c.name);
+      if (colors.length > 0 && (!line.color || !colors.includes(line.color))) {
+        throw badRequest(`Choose an available colour for ${p.name}.`);
+      }
       return {
         productId: p.id,
         name: p.name,
         priceMinor: p.priceMinor,
         currency: p.currency,
         size: sizes.length > 0 ? line.size : null,
+        color: colors.length > 0 ? line.color : null,
         quantity: line.quantity,
       };
     });
@@ -194,6 +207,7 @@ export const checkoutRouter = router({
           name: line.name,
           priceMinor: line.priceMinor,
           size: line.size,
+          color: line.color,
           quantity: line.quantity,
         })),
       ),
@@ -255,6 +269,7 @@ export const checkoutRouter = router({
       .select({
         name: orderItem.name,
         size: orderItem.size,
+        color: orderItem.color,
         quantity: orderItem.quantity,
         priceMinor: orderItem.priceMinor,
       })

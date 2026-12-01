@@ -15,6 +15,8 @@ import { toast } from "sonner";
 
 import { imageUrl, uploadProductImage } from "@/lib/shop";
 
+import { ProductColors, type ColorValue } from "./product-colors";
+
 export const CURRENCIES = ["GHS", "NGN", "ZAR", "KES", "USD"] as const;
 type Currency = (typeof CURRENCIES)[number];
 type Status = "draft" | "published";
@@ -26,6 +28,7 @@ export type ProductValues = {
   currency: Currency;
   image: string | null;
   sizes: string;
+  colors: ColorValue[];
   status: Status;
   sortOrder: number;
 };
@@ -37,6 +40,7 @@ export const EMPTY_PRODUCT: ProductValues = {
   currency: "GHS",
   image: null,
   sizes: "",
+  colors: [],
   status: "draft",
   sortOrder: 0,
 };
@@ -55,6 +59,8 @@ export function ProductForm({
   const [values, setValues] = useState(initial);
   const [price, setPrice] = useState(initial.priceMinor ? (initial.priceMinor / 100).toFixed(2) : "");
   const [uploading, setUploading] = useState(false);
+  // Colour photo uploads in progress; saving waits for them.
+  const [colorUploads, setColorUploads] = useState(0);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const set = <K extends keyof ProductValues>(key: K, value: ProductValues[K]) =>
@@ -78,7 +84,12 @@ export function ProductForm({
     const amount = Number(price);
     if (!values.name.trim()) return toast.error("Give the product a name");
     if (!price || !Number.isFinite(amount) || amount < 0) return toast.error("Enter a valid price");
-    onSubmit({ ...values, priceMinor: Math.round(amount * 100) });
+    const colors = values.colors.map((color) => ({ ...color, name: color.name.trim() }));
+    if (colors.some((color) => !color.name)) return toast.error("Give each colour a name");
+    if (new Set(colors.map((color) => color.name.toLowerCase())).size !== colors.length) {
+      return toast.error("Each colour needs a different name");
+    }
+    onSubmit({ ...values, colors, priceMinor: Math.round(amount * 100) });
   };
 
   const preview = imageUrl(values.image);
@@ -192,6 +203,18 @@ export function ProductForm({
           />
           <FieldDescription>Separate sizes with commas.</FieldDescription>
         </Field>
+        <Field>
+          <FieldLabel>Colours</FieldLabel>
+          <ProductColors
+            colors={values.colors}
+            onChange={(colors) => set("colors", colors)}
+            onUploadingChange={(busy) => setColorUploads((n) => n + (busy ? 1 : -1))}
+          />
+          <FieldDescription>
+            Shoppers pick a colour before adding to cart; its photo replaces the main photo. The
+            first colour is shown first.
+          </FieldDescription>
+        </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="product-status">Status</FieldLabel>
@@ -217,7 +240,7 @@ export function ProductForm({
           </Field>
         </div>
         <div className="flex gap-2">
-          <Button type="submit" disabled={saving || uploading}>
+          <Button type="submit" disabled={saving || uploading || colorUploads > 0}>
             {saving ? <Loader2 className="size-4 animate-spin" /> : null}
             {submitLabel}
           </Button>

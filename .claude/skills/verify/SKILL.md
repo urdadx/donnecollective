@@ -15,7 +15,9 @@ description: How to run and drive the DONNE shop (storefront, checkout, admin) t
   `pnpm --filter server exec wrangler d1 migrations list DB --local`.
 - Inspect data: `pnpm --filter server exec wrangler d1 execute DB --local --json --command "SELECT …"`
   (the `order` table name needs quoting).
-- Admin: sign in at `/login` with the local test admin in `apps/server/.dev.vars.example`; `/admin`.
+- Admin: `/login` takes only the shared `ADMIN_PASSWORD` from `apps/server/.dev.vars` (no accounts);
+  it sets a signed `donne_admin` cookie. API check: `POST /admin/login {"password": …}`, then
+  `GET /trpc/admin.me` with the cookie.
 
 ## Flows worth driving
 
@@ -33,6 +35,6 @@ description: How to run and drive the DONNE shop (storefront, checkout, admin) t
 - The browser pane pauses CSS transitions while hidden/backgrounded: the cart drawer can report
   `is-open` but stay off-screen. Front the tab (`tabs_select`) before clicking inside it.
 - Paystack rejects reserved domains like `.test` for the payer email; blank-email checkouts use
-  `SHOP_EMAIL` (or the first `ADMIN_EMAILS`), so keep that a real-looking address.
+  `SHOP_EMAIL`, so keep that a real-looking address.
 - Restarting `pnpm install` re-links node_modules; a long-running Vite server can then 500 on CSS
   imports — restart the web server.

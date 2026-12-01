@@ -1,10 +1,8 @@
-import type { Session } from "@robert-collection/auth";
 import type { Database } from "@robert-collection/db";
 
 import type { PaymentProvider } from "./payments";
 
 export type Context = {
-  session: Session | null;
   isAdmin: boolean;
   db: Database;
   storage: {
@@ -15,6 +13,6 @@ export type Context = {
   // The storefront's origin, used for payment return URLs.
   storefrontUrl: string;
   // Paystack requires an email on every payment. When a shopper leaves theirs blank, the receipt
-  // goes to this shop address instead (the first ADMIN_EMAILS entry).
+  // goes to this shop address instead (SHOP_EMAIL).
   shopEmail: string | null;
 };

@@ -108,7 +108,9 @@ function CheckoutCompletePage() {
               <li key={i}>
                 <span>
                   {item.quantity}× {item.name.toUpperCase()}
-                  {item.size ? ` — ${item.size}` : ""}
+                  {[item.color?.toUpperCase(), item.size].filter(Boolean).length
+                    ? ` — ${[item.color?.toUpperCase(), item.size].filter(Boolean).join(" / ")}`
+                    : ""}
                 </span>
                 <span>{formatPrice(item.priceMinor * item.quantity, data.currency)}</span>
               </li>

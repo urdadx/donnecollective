@@ -1,17 +1,14 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
-import { addProductToCart, useCart, type StoreProduct } from "@/lib/cart";
-import { formatPrice, imageUrl } from "@/lib/shop";
+import { addProductToCart, needsColorChoice, useCart, type StoreProduct } from "@/lib/cart";
+import { HERO_IMAGE, formatPrice, imageUrl } from "@/lib/shop";
 import { trpc } from "@/utils/trpc";
 
 import BagDrawer from "./bag-drawer";
 import ProductViewer from "./product-viewer";
 import "./donne.css";
 
-// Placeholder hero image from Unsplash (free license). Swap for brand photography.
-const HERO_IMAGE =
-  "https://images.unsplash.com/photo-1662532577856-e8ee8b138a8b?auto=format&fit=crop&w=2000&q=80";
 
 const NAV_LINKS = [
   { label: "SHOP", href: "#collection" },
@@ -143,22 +140,45 @@ function ProductCard({
             <div className="product__placeholder" />
           )}
         </button>
-        <button
-          type="button"
-          className="product__add"
-          aria-label={`Add ${product.name} to cart`}
-          onClick={() => {
-            addProductToCart(product);
-            onAddedToCart();
-          }}
-        >
-          ADD TO CART
-        </button>
+        {needsColorChoice(product) ? (
+          // Pieces with colours open the viewer so the shopper picks one first.
+          <button
+            type="button"
+            className="product__add"
+            aria-label={`Choose a colour for ${product.name}`}
+            aria-haspopup="dialog"
+            onClick={onOpen}
+          >
+            CHOOSE COLOUR
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="product__add"
+            aria-label={`Add ${product.name} to cart`}
+            onClick={() => {
+              addProductToCart(product);
+              onAddedToCart();
+            }}
+          >
+            ADD TO CART
+          </button>
+        )}
       </div>
       <div className="product__meta">
         <h3>{product.name.toUpperCase()}</h3>
         <span>{formatPrice(product.priceMinor, product.currency)}</span>
       </div>
+      {product.colors && product.colors.length > 0 ? (
+        <ul
+          className="product__swatches"
+          aria-label={`Colours: ${product.colors.map((c) => c.name).join(", ")}`}
+        >
+          {product.colors.map((color) => (
+            <li key={color.name} style={{ background: color.hex }} title={color.name} />
+          ))}
+        </ul>
+      ) : null}
     </article>
   );
 }
@@ -302,8 +322,8 @@ export default function DonneHome() {
       <ProductViewer
         product={viewing}
         onClose={closeViewer}
-        onAddToCart={(product) => {
-          addProductToCart(product);
+        onAddToCart={(product, color) => {
+          addProductToCart(product, color);
           setViewing(null);
           openBag();
         }}

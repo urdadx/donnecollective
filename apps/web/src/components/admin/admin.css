@@ -232,3 +232,152 @@ html.donne-admin .donne-admin__product-name {
     border-bottom-color: var(--donne-maroon);
   }
 }
+
+/* Login: hero photo on the left, form on a paper panel on the right. */
+.donne-login {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  min-height: 100svh;
+  background: var(--donne-paper);
+}
+
+.donne-login__media {
+  position: relative;
+  overflow: hidden;
+  background: #111;
+  color: #fff;
+}
+
+.donne-login__media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+}
+
+.donne-login__wash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(0, 0, 0, 0.18), transparent 45%, rgba(0, 0, 0, 0.4));
+}
+
+.donne-login__wordmark {
+  position: absolute;
+  left: 40px;
+  bottom: 32px;
+  font-family: var(--donne-display);
+  font-size: clamp(64px, 9vw, 140px);
+  line-height: 0.75;
+  letter-spacing: -0.08em;
+}
+
+.donne-login__caption {
+  position: absolute;
+  top: 36px;
+  left: 40px;
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+}
+
+.donne-login__panel {
+  display: flex;
+  flex-direction: column;
+  padding: 32px 48px;
+}
+
+.donne-login__top {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.donne-login__mobile-wordmark {
+  display: none;
+  font-family: var(--donne-display);
+  font-weight: 900;
+  font-stretch: condensed;
+  font-size: 24px;
+  letter-spacing: -0.07em;
+}
+
+.donne-login__back {
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  border-bottom: 1px solid currentcolor;
+  padding-bottom: 3px;
+}
+
+.donne-login__form {
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
+  padding: 48px 0;
+}
+
+.donne-auth__eyebrow {
+  margin: 0 0 18px;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--donne-maroon);
+}
+
+.donne-auth__title {
+  margin: 0 0 40px;
+}
+
+.donne-auth__fields {
+  display: grid;
+  gap: 22px;
+}
+
+.donne-auth__error {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--destructive);
+}
+
+html.donne-admin .donne-auth__submit {
+  width: 100%;
+  height: 48px;
+  margin-top: 10px;
+}
+
+html.donne-admin .donne-login [data-slot="input"] {
+  height: 44px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--donne-ink);
+  padding-inline: 0;
+  font-size: 14px;
+}
+
+html.donne-admin .donne-login [data-slot="input"]:focus-visible {
+  border-bottom-width: 2px;
+  outline: 0;
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+@media (max-width: 860px) {
+  .donne-login {
+    grid-template-columns: 1fr;
+  }
+
+  .donne-login__media {
+    display: none;
+  }
+
+  .donne-login__panel {
+    padding: 20px;
+  }
+
+  .donne-login__top {
+    justify-content: space-between;
+  }
+
+  .donne-login__mobile-wordmark {
+    display: block;
+  }
+}

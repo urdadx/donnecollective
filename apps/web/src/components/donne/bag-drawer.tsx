@@ -24,6 +24,11 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
     return lines.map((line) => {
       const current = live.get(line.productId);
       const sizes = current ? parseSizes(current.sizes) : [];
+      const colors = current?.colors ?? [];
+      const color = colors.find((c) => c.name === line.color) ?? null;
+      // No colour chosen yet (added before the product had colours), or the chosen one was removed:
+      // the shopper picks one here, like a size.
+      const needsColor = !!current && colors.length > 0 && !color;
       return {
         sizes,
         needsSize: sizes.length > 0 && (!line.size || !sizes.includes(line.size)),
@@ -31,7 +36,9 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
         name: current?.name ?? line.name,
         priceMinor: current?.priceMinor ?? line.priceMinor,
         currency: current?.currency ?? line.currency,
-        image: current ? current.image : line.image,
+        image: current ? (color?.image ?? current.image) : line.image,
+        colors,
+        needsColor,
         unavailable: !!products.data && !current,
       };
     });
@@ -44,10 +51,11 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   const hasUnavailable = view.some((line) => line.unavailable);
   const missingSize = view.some((line) => !line.unavailable && line.needsSize);
+  const missingColor = view.some((line) => !line.unavailable && line.needsColor);
   const mixedCurrencies = currencies.size > 1;
   const paymentsOff = config.data && config.data.provider === null;
   const canCheckout =
-    available.length > 0 && !hasUnavailable && !missingSize && !mixedCurrencies && !paymentsOff;
+    available.length > 0 && !hasUnavailable && !missingSize && !missingColor && !mixedCurrencies && !paymentsOff;
 
   useEffect(() => {
     if (!open) return;
@@ -87,6 +95,7 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
         items: lines.map((line) => ({
           productId: line.productId,
           size: line.size,
+          color: line.color,
           quantity: line.quantity,
         })),
         customer: { name: field("name"), email: field("email"), phone: field("phone") },
@@ -173,6 +182,34 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
                           <p>SIZE {line.size}</p>
                         ) : null}
                         {line.needsSize ? <p className="bag__prompt">SELECT A SIZE</p> : null}
+                        {line.colors.length > 1 || line.needsColor ? (
+                          <div
+                            className="bag__colors"
+                            role="radiogroup"
+                            aria-label={`Colour for ${line.name}`}
+                          >
+                            {line.colors.map((option) => (
+                              <button
+                                key={option.name}
+                                type="button"
+                                role="radio"
+                                aria-checked={line.color === option.name}
+                                aria-label={option.name}
+                                title={option.name}
+                                className={line.color === option.name ? "is-selected" : undefined}
+                                onClick={() => cart.setColor(line, option.name, option.image)}
+                              >
+                                <span style={{ background: option.hex }} />
+                              </button>
+                            ))}
+                            {line.color && !line.needsColor ? (
+                              <span className="bag__color-name">{line.color.toUpperCase()}</span>
+                            ) : null}
+                          </div>
+                        ) : line.color ? (
+                          <p>COLOUR {line.color.toUpperCase()}</p>
+                        ) : null}
+                        {line.needsColor ? <p className="bag__prompt">SELECT A COLOUR</p> : null}
                         {line.unavailable ? <p>NO LONGER AVAILABLE</p> : null}
                         <div className="bag__line-actions">
                           <div
@@ -223,6 +260,8 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
                   <p className="bag__note">
                     Remove pieces that are no longer available to continue.
                   </p>
+                ) : missingColor ? (
+                  <p className="bag__note">Choose a colour for each piece to continue.</p>
                 ) : missingSize ? (
                   <p className="bag__note">Choose a size for each piece to continue.</p>
                 ) : mixedCurrencies ? (

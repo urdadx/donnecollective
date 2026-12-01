@@ -20,6 +20,20 @@ const productInput = z.object({
   currency: z.enum(CURRENCIES),
   image: z.string().trim().max(500).nullable(),
   sizes: z.string().trim().max(200),
+  colors: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1, "Give each colour a name").max(40),
+        hex: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a hex colour like #741542"),
+        image: z.string().trim().max(500).nullable(),
+      }),
+    )
+    .max(12)
+    .refine(
+      (colors) => new Set(colors.map((c) => c.name.toLowerCase())).size === colors.length,
+      "Each colour needs a different name",
+    )
+    .default([]),
   status: z.enum(PRODUCT_STATUSES),
   sortOrder: z.number().int().min(-10_000).max(10_000),
 });
@@ -27,6 +41,10 @@ const productInput = z.object({
 const idInput = z.object({ id: z.string().min(1) });
 
 // Images uploaded through the admin live in R2 under this prefix; anything else is an external URL.
+// Every R2 image a product uses: its main photo and any colour photos.
+const storedImages = (row: { image: string | null; colors: { image: string | null }[] }) =>
+  new Set([row.image, ...row.colors.map((c) => c.image)].filter(isStoredImage));
+
 const isStoredImage = (image: string | null | undefined): image is string =>
   !!image && image.startsWith("products/");
 
@@ -52,28 +70,30 @@ const productsAdminRouter = router({
     .mutation(async ({ ctx, input }) => {
       const { id, ...values } = input;
       const [existing] = await ctx.db
-        .select({ image: product.image })
+        .select({ image: product.image, colors: product.colors })
         .from(product)
         .where(eq(product.id, id));
       if (!existing) throw new TRPCError({ code: "NOT_FOUND", message: "Product not found" });
 
       await ctx.db.update(product).set(values).where(eq(product.id, id));
 
-      if (existing.image !== values.image && isStoredImage(existing.image)) {
-        await ctx.storage.deleteImage(existing.image);
+      // Remove uploaded photos the product no longer uses.
+      const kept = storedImages(values);
+      for (const key of storedImages(existing)) {
+        if (!kept.has(key)) await ctx.storage.deleteImage(key);
       }
       return { id };
     }),
 
   delete: adminProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     const [existing] = await ctx.db
-      .select({ image: product.image })
+      .select({ image: product.image, colors: product.colors })
       .from(product)
       .where(eq(product.id, input.id));
     if (!existing) throw new TRPCError({ code: "NOT_FOUND", message: "Product not found" });
 
     await ctx.db.delete(product).where(eq(product.id, input.id));
-    if (isStoredImage(existing.image)) await ctx.storage.deleteImage(existing.image);
+    for (const key of storedImages(existing)) await ctx.storage.deleteImage(key);
     return { ok: true };
   }),
 });
@@ -147,7 +167,7 @@ const ordersAdminRouter = router({
 
 export const adminRouter = router({
   // Lets the web app decide whether to show the admin area.
-  me: adminProcedure.query(({ ctx }) => ({ email: ctx.session.user.email })),
+  me: adminProcedure.query(() => ({ ok: true })),
 
   overview: adminProcedure.query(async ({ ctx }) => {
     const [products, messages, orders] = await Promise.all([

@@ -52,3 +52,112 @@
     min-width: 0;
   }
 }
+
+/* Colour swatches in the viewer. */
+.donne .viewer .viewer__colors {
+  margin-top: 22px;
+}
+
+.donne .viewer__color-name {
+  margin-left: 8px;
+  opacity: 0.65;
+}
+
+.donne .viewer__colors [role="radiogroup"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.donne .viewer__colors button {
+  width: 34px;
+  height: 34px;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.donne .viewer__colors button span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  /* A hairline keeps pale swatches visible on the cream background. */
+  box-shadow: inset 0 0 0 1px rgb(5 5 5 / 0.18);
+}
+
+.donne .viewer__colors button:hover {
+  border-color: var(--line);
+}
+
+.donne .viewer__colors button.is-selected {
+  border-color: var(--ink);
+}
+
+.donne .viewer__colors button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Small swatch dots under product cards. */
+.donne .product__swatches {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.donne .product__swatches li {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(5 5 5 / 0.2);
+}
+
+/* Colour choice on cart lines. */
+.donne .bag__colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.donne .bag__colors button {
+  width: 26px;
+  height: 26px;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.donne .bag__colors button span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(5 5 5 / 0.18);
+}
+
+.donne .bag__colors button.is-selected {
+  border-color: var(--ink);
+}
+
+.donne .bag__colors button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.donne .bag__color-name {
+  margin-left: 4px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  opacity: 0.6;
+}

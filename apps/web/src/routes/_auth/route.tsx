@@ -1,17 +1,14 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
-import { authClient } from "@/lib/auth-client";
-
 export const Route = createFileRoute("/_auth")({
   component: AuthLayout,
-  beforeLoad: async () => {
-    const session = await authClient.getSession();
-    if (!session.data) {
-      throw redirect({
-        to: "/login",
-      });
-    }
-    return { session };
+  // Only someone signed in with the admin password gets past here.
+  beforeLoad: async ({ context }) => {
+    const signedIn = await context.queryClient
+      .fetchQuery({ ...context.trpc.admin.me.queryOptions(), retry: false, staleTime: 0 })
+      .then(() => true)
+      .catch(() => false);
+    if (!signedIn) throw redirect({ to: "/login" });
   },
 });
 

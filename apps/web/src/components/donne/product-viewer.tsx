@@ -42,7 +42,7 @@ export default function ProductViewer({
 }: {
   product: StoreProduct | null;
   onClose: () => void;
-  onAddToCart: (product: StoreProduct) => void;
+  onAddToCart: (product: StoreProduct, color: string | null) => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -52,6 +52,7 @@ export default function ProductViewer({
   const gesture = useRef<{ distance: number; view: View } | null>(null);
   const [dragging, setDragging] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [colorName, setColorName] = useState<string | null>(null);
   const guideButtonRef = useRef<HTMLButtonElement>(null);
   const closeGuide = () => {
     setGuideOpen(false);
@@ -65,6 +66,8 @@ export default function ProductViewer({
     if (product && !dialog.open) {
       setView(RESET);
       setGuideOpen(false);
+      // Start on the first colour, like a product page.
+      setColorName(product.colors?.[0]?.name ?? null);
       dialog.showModal();
     } else if (!product && dialog.open) {
       dialog.close();
@@ -162,7 +165,10 @@ export default function ProductViewer({
     return () => stage.removeEventListener("wheel", prevent);
   }, [product]);
 
-  const src = imageUrl(product?.image);
+  const colors = product?.colors ?? [];
+  const color = colors.find((c) => c.name === colorName) ?? colors[0] ?? null;
+  // A colour's own photo, falling back to the main product photo.
+  const src = imageUrl(color?.image ?? product?.image);
   const sizes = product ? parseSizes(product.sizes) : [];
   const guide = product ? sizeGuideFor(product) : null;
   const zoomed = view.scale > 1;
@@ -252,6 +258,32 @@ export default function ProductViewer({
                 {formatPrice(product.priceMinor, product.currency)}
               </span>
               {product.description ? <p>{product.description}</p> : null}
+              {colors.length > 0 && color ? (
+                <div className="viewer__colors">
+                  <span className="viewer__label" id="viewer-colour-label">
+                    COLOUR <span className="viewer__color-name">{color.name.toUpperCase()}</span>
+                  </span>
+                  <div role="radiogroup" aria-labelledby="viewer-colour-label">
+                    {colors.map((option) => (
+                      <button
+                        key={option.name}
+                        type="button"
+                        role="radio"
+                        aria-checked={option.name === color.name}
+                        aria-label={option.name}
+                        title={option.name}
+                        className={option.name === color.name ? "is-selected" : undefined}
+                        onClick={() => {
+                          setColorName(option.name);
+                          setView(RESET);
+                        }}
+                      >
+                        <span style={{ background: option.hex }} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               {sizes.length > 1 ? (
                 <div className="viewer__sizes">
                   <span className="viewer__label">AVAILABLE SIZES</span>
@@ -283,7 +315,7 @@ export default function ProductViewer({
             <button
               type="button"
               className="bag__primary viewer__add"
-              onClick={() => onAddToCart(product)}
+              onClick={() => onAddToCart(product, color?.name ?? null)}
             >
               ADD TO CART <span aria-hidden="true">→</span>
             </button>

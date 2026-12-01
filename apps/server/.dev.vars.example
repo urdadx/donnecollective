@@ -1,15 +1,15 @@
 # Copy to .dev.vars for local development. In production, set each of these with
 # `wrangler secret put <NAME>` (or as Worker variables in the Cloudflare dashboard).
 
-# At least 32 random characters, e.g. `openssl rand -base64 32`.
-BETTER_AUTH_SECRET=
-# The Worker's own URL.
-BETTER_AUTH_URL=http://localhost:3000
 # The storefront's URL (allowed to call the API with cookies).
 CORS_ORIGIN=http://localhost:3001
-# Comma-separated emails that may use /admin. Sign up with one of these to get admin access.
-# Local test admin: admin@donne.test / donne-admin-test-pass (test-only account, local DB).
-ADMIN_EMAILS=admin@donne.test
+
+# --- Admin ------------------------------------------------------------------------------------
+# The single shared password for /admin. There are no admin accounts.
+ADMIN_PASSWORD=
+# Signs the admin session cookie: at least 32 random characters, e.g. `openssl rand -base64 32`.
+# Changing ADMIN_PASSWORD (or this) signs everyone out.
+ADMIN_SESSION_SECRET=
 
 # --- Payments ---------------------------------------------------------------------------------
 # Paystack secret key. When set, checkout uses Paystack (and PAYMENT_MODE is ignored).
@@ -22,6 +22,6 @@ PAYSTACK_SECRET_KEY=
 PAYMENT_MODE=mock
 
 # Shop inbox for Paystack receipts when a shopper leaves their email blank (Paystack requires one).
-# Defaults to the first ADMIN_EMAILS entry. Must be a real-looking address: Paystack rejects
+# Without it, shoppers must enter an email. Must be a real-looking address: Paystack rejects
 # reserved test domains like .test.
 SHOP_EMAIL=orders@example.com

@@ -1,14 +1,15 @@
 import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
-import type { createAuth } from "@robert-collection/auth";
 import type { Database } from "@robert-collection/db";
 
 export type Bindings = {
   DB: D1Database;
   IMAGES: R2Bucket;
-  BETTER_AUTH_SECRET: string;
-  BETTER_AUTH_URL: string;
+  // The storefront's URL (allowed to call the API with cookies).
   CORS_ORIGIN: string;
-  ADMIN_EMAILS: string;
+  // The single shared password for /admin.
+  ADMIN_PASSWORD: string;
+  // Signs the admin session cookie. At least 32 random characters.
+  ADMIN_SESSION_SECRET: string;
   // Receives the Paystack receipt when a shopper checks out without an email.
   SHOP_EMAIL?: string;
   // Paystack secret key (sk_test_… / sk_live_…). When set, checkout uses Paystack.
@@ -21,6 +22,6 @@ export type AppEnv = {
   Bindings: Bindings;
   Variables: {
     db: Database;
-    auth: ReturnType<typeof createAuth>;
+    isAdmin: boolean;
   };
 };

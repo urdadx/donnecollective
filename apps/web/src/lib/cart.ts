@@ -9,14 +9,17 @@ export type CartLine = {
   currency: string;
   image: string | null;
   size: string | null;
+  // Chosen colour name, for products with colour options.
+  color: string | null;
   quantity: number;
 };
+
+type LineId = Pick<CartLine, "productId" | "size" | "color">;
 
 const STORAGE_KEY = "donne.bag.v1";
 export const MAX_LINE_QUANTITY = 10;
 
-const lineKey = (line: Pick<CartLine, "productId" | "size">) =>
-  `${line.productId}|${line.size ?? ""}`;
+const lineKey = (line: LineId) => `${line.productId}|${line.size ?? ""}|${line.color ?? ""}`;
 
 function isLine(value: unknown): value is CartLine {
   const v = value as CartLine;
@@ -27,6 +30,7 @@ function isLine(value: unknown): value is CartLine {
     typeof v.priceMinor === "number" &&
     typeof v.currency === "string" &&
     (v.size === null || typeof v.size === "string") &&
+    (v.color === undefined || v.color === null || typeof v.color === "string") &&
     Number.isInteger(v.quantity) &&
     v.quantity > 0
   );
@@ -37,9 +41,11 @@ function read(): CartLine[] {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed)
-      ? parsed
-          .filter(isLine)
-          .map((line) => ({ ...line, quantity: Math.min(line.quantity, MAX_LINE_QUANTITY) }))
+      ? parsed.filter(isLine).map((line) => ({
+          ...line,
+          color: line.color ?? null,
+          quantity: Math.min(line.quantity, MAX_LINE_QUANTITY),
+        }))
       : [];
   } catch {
     // Storage blocked (private mode, disabled cookies) or corrupt: start with an empty bag.
@@ -76,6 +82,30 @@ function subscribe(listener: () => void) {
   };
 }
 
+function retarget(line: LineId, patch: Partial<Pick<CartLine, "size" | "color" | "image">>) {
+  const key = lineKey(line);
+  const current = lines.find((l) => lineKey(l) === key);
+  if (!current) return;
+  const next = { ...current, ...patch };
+  const targetKey = lineKey(next);
+  if (targetKey === key) {
+    commit(lines.map((l) => (lineKey(l) === key ? next : l)));
+    return;
+  }
+  const target = lines.find((l) => lineKey(l) === targetKey);
+  commit(
+    target
+      ? lines
+          .filter((l) => lineKey(l) !== key)
+          .map((l) =>
+            lineKey(l) === targetKey
+              ? { ...l, quantity: Math.min(l.quantity + current.quantity, MAX_LINE_QUANTITY) }
+              : l,
+          )
+      : lines.map((l) => (lineKey(l) === key ? next : l)),
+  );
+}
+
 export const cart = {
   add(line: Omit<CartLine, "quantity">, quantity = 1) {
     const key = lineKey(line);
@@ -90,7 +120,7 @@ export const cart = {
         : [...lines, { ...line, quantity: Math.min(quantity, MAX_LINE_QUANTITY) }],
     );
   },
-  setQuantity(line: Pick<CartLine, "productId" | "size">, quantity: number) {
+  setQuantity(line: LineId, quantity: number) {
     const key = lineKey(line);
     commit(
       quantity <= 0
@@ -100,26 +130,14 @@ export const cart = {
           ),
     );
   },
-  // Choosing a size can make a line identical to another one; they are merged.
-  setSize(line: Pick<CartLine, "productId" | "size">, size: string) {
-    const key = lineKey(line);
-    const current = lines.find((l) => lineKey(l) === key);
-    if (!current || current.size === size) return;
-    const targetKey = lineKey({ productId: line.productId, size });
-    const target = lines.find((l) => lineKey(l) === targetKey);
-    commit(
-      target
-        ? lines
-            .filter((l) => lineKey(l) !== key)
-            .map((l) =>
-              lineKey(l) === targetKey
-                ? { ...l, quantity: Math.min(l.quantity + current.quantity, MAX_LINE_QUANTITY) }
-                : l,
-            )
-        : lines.map((l) => (lineKey(l) === key ? { ...l, size } : l)),
-    );
+  // Choosing a size or colour can make a line identical to another one; they are merged.
+  setSize(line: LineId, size: string) {
+    retarget(line, { size });
   },
-  remove(line: Pick<CartLine, "productId" | "size">) {
+  setColor(line: LineId, color: string, image: string | null) {
+    retarget(line, { color, ...(image ? { image } : {}) });
+  },
+  remove(line: LineId) {
     const key = lineKey(line);
     commit(lines.filter((l) => lineKey(l) !== key));
   },
@@ -153,17 +171,24 @@ export type StoreProduct = {
   currency: string;
   image: string | null;
   sizes: string;
+  colors?: { name: string; hex: string; image: string | null }[];
 };
 
-// Adds one of a product. Size is chosen in the cart; a one-size piece needs no choice.
-export function addProductToCart(product: StoreProduct) {
+// Adds one of a product. Size is chosen in the cart (a one-size piece needs no choice); colour is
+// chosen before adding, in the product viewer, and its photo becomes the cart thumbnail.
+export function addProductToCart(product: StoreProduct, colorName: string | null = null) {
   const sizes = parseSizes(product.sizes);
+  const color = product.colors?.find((c) => c.name === colorName) ?? null;
   cart.add({
     productId: product.id,
     name: product.name,
     priceMinor: product.priceMinor,
     currency: product.currency,
-    image: product.image,
+    image: color?.image ?? product.image,
     size: sizes.length === 1 ? sizes[0]! : null,
+    color: color?.name ?? null,
   });
 }
+
+// A product with colour options can't go straight into the cart: the shopper picks one first.
+export const needsColorChoice = (product: StoreProduct) => (product.colors?.length ?? 0) > 0;

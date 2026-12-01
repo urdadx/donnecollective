@@ -2,12 +2,18 @@ import { trpcServer } from "@hono/trpc-server";
 import { applyVerifiedPayment } from "@robert-collection/api/orders";
 import { PaystackProvider, verifyPaystackSignature } from "@robert-collection/api/payments";
 import { appRouter } from "@robert-collection/api/routers/index";
-import { createAuth, isAdminEmail } from "@robert-collection/auth";
 import { createDb } from "@robert-collection/db";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 
+import {
+  endAdminSession,
+  isAdminPasswordConfigured,
+  isAdminRequest,
+  passwordMatches,
+  startAdminSession,
+} from "./admin-session";
 import { createContext } from "./context";
 import type { AppEnv } from "./types";
 
@@ -31,15 +37,33 @@ app.use("/*", (c, next) =>
   })(c, next),
 );
 
-// D1 and R2 are bindings on the request's env, so the database and auth are set up per request.
+// D1 is a binding on the request's env, so the database is set up per request.
 app.use("/*", async (c, next) => {
-  const db = createDb(c.env.DB);
-  c.set("db", db);
-  c.set("auth", createAuth(c.env, db));
+  c.set("db", createDb(c.env.DB));
+  c.set("isAdmin", await isAdminRequest(c));
   await next();
 });
 
-app.on(["POST", "GET"], "/api/auth/*", (c) => c.var.auth.handler(c.req.raw));
+// Admin sign-in with the shared ADMIN_PASSWORD; sets a signed session cookie.
+app.post("/admin/login", async (c) => {
+  if (!isAdminPasswordConfigured(c.env)) {
+    return c.json({ error: "The admin password isn't set up yet." }, 503);
+  }
+  const body = await c.req.json<{ password?: unknown }>().catch(() => ({ password: undefined }));
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!password || !(await passwordMatches(c.env, password))) {
+    // Slow down guessing.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    return c.json({ error: "Incorrect password" }, 401);
+  }
+  await startAdminSession(c);
+  return c.json({ ok: true });
+});
+
+app.post("/admin/logout", (c) => {
+  endAdminSession(c);
+  return c.json({ ok: true });
+});
 
 app.use(
   "/trpc/*",
@@ -52,11 +76,7 @@ app.use(
 
 // Product image upload for the admin. Returns the R2 key to store on the product.
 app.post("/admin/images", async (c) => {
-  const session = await c.var.auth.api.getSession({ headers: c.req.raw.headers });
-  if (!session) return c.json({ error: "Authentication required" }, 401);
-  if (!isAdminEmail(session.user.email, c.env.ADMIN_EMAILS)) {
-    return c.json({ error: "Admin access required" }, 403);
-  }
+  if (!c.var.isAdmin) return c.json({ error: "Admin access required" }, 401);
 
   const form = await c.req.formData();
   const file = form.get("file");

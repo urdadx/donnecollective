@@ -13,6 +13,10 @@ const updatedAt = () =>
     .notNull();
 
 export const PRODUCT_STATUSES = ["draft", "published"] as const;
+
+// One colour of a product: a display name, a swatch colour and, optionally, its own photo
+// (an R2 key or absolute URL, like product.image).
+export type ProductColor = { name: string; hex: string; image: string | null };
 export const CURRENCIES = ["GHS", "NGN", "ZAR", "KES", "USD"] as const;
 
 export const product = sqliteTable(
@@ -28,6 +32,11 @@ export const product = sqliteTable(
     image: text("image"),
     // Comma-separated size labels, e.g. "S, M, L".
     sizes: text("sizes").notNull().default(""),
+    // Colour options as JSON; an empty list means the product has no colour choice.
+    colors: text("colors", { mode: "json" })
+      .$type<ProductColor[]>()
+      .notNull()
+      .default(sql`'[]'`),
     status: text("status", { enum: PRODUCT_STATUSES }).notNull().default("draft"),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),
@@ -95,6 +104,7 @@ export const orderItem = sqliteTable(
     name: text("name").notNull(),
     priceMinor: integer("price_minor").notNull(),
     size: text("size"),
+    color: text("color"),
     quantity: integer("quantity").notNull().default(1),
   },
   (table) => [index("order_item_order_idx").on(table.orderId)],

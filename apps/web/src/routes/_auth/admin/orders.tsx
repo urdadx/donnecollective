@@ -120,7 +120,7 @@ function OrdersPage() {
                       {order.items
                         .map(
                           (item) =>
-                            `${item.quantity}× ${item.name}${item.size ? ` (${item.size})` : ""}`,
+                            `${item.quantity}× ${item.name}${[item.color, item.size].some(Boolean) ? ` (${[item.color, item.size].filter(Boolean).join(", ")})` : ""}`,
                         )
                         .join(", ")}
                     </TableCell>
@@ -250,6 +250,7 @@ function OrderDetail({ order }: { order: Order }) {
                 <div>
                   <div className="font-medium">{item.name}</div>
                   <div className="text-xs text-muted-foreground">
+                    {item.color ? `${item.color} · ` : ""}
                     {item.size ? `Size ${item.size} · ` : ""}
                     {item.quantity} × {formatPrice(item.priceMinor, order.currency)}
                   </div>

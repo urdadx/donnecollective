@@ -47,6 +47,7 @@ function RootComponent() {
     select: (s) =>
       s.location.pathname === "/" ||
       s.location.pathname.startsWith("/admin") ||
+      s.location.pathname === "/login" ||
       s.location.pathname.startsWith("/checkout"),
   });
 
