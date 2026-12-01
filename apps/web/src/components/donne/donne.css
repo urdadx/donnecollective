@@ -642,20 +642,13 @@ body:has(.donne .viewer[open]) {
 
 .donne .viewer__bar {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   height: 56px;
   padding: 0 20px;
   border-bottom: 1px solid var(--line);
 }
 
-.donne .viewer__zoom {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.donne .viewer__zoom button,
 .donne .viewer__close {
   min-width: 32px;
   height: 32px;
@@ -666,18 +659,6 @@ body:has(.donne .viewer[open]) {
   font-size: 12px;
   letter-spacing: 0.12em;
   cursor: pointer;
-}
-
-.donne .viewer__zoom button:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-
-.donne .viewer__zoom span {
-  min-width: 52px;
-  text-align: center;
-  font-size: 11px;
-  letter-spacing: 0.1em;
 }
 
 .donne .viewer__close {
@@ -1440,14 +1421,9 @@ body:has(.donne .viewer[open]) {
     height: 60px;
     padding: 8px 16px 0;
   }
-  .donne .viewer__zoom button,
   .donne .viewer__close {
     min-width: 40px;
     height: 40px;
-    font-size: 13px;
-  }
-  .donne .viewer__zoom span {
-    font-size: 12px;
   }
   .donne .viewer__close {
     font-size: 12px;

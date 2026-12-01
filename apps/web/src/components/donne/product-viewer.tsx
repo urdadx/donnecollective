@@ -26,7 +26,6 @@ function RulerIcon() {
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 4;
-const STEP = 0.5;
 
 type View = { scale: number; x: number; y: number };
 const RESET: View = { scale: 1, x: 0, y: 0 };
@@ -192,28 +191,6 @@ export default function ProductViewer({
       {product ? (
         <div className="viewer__inner">
           <div className="viewer__bar">
-            <div className="viewer__zoom" role="group" aria-label="Zoom">
-              <button
-                type="button"
-                aria-label="Zoom out"
-                disabled={view.scale <= MIN_SCALE}
-                onClick={() => setView((v) => zoomAt(v, v.scale - STEP))}
-              >
-                −
-              </button>
-              <span aria-live="polite">{Math.round(view.scale * 100)}%</span>
-              <button
-                type="button"
-                aria-label="Zoom in"
-                disabled={view.scale >= MAX_SCALE}
-                onClick={() => setView((v) => zoomAt(v, v.scale + STEP))}
-              >
-                +
-              </button>
-              <button type="button" disabled={!zoomed} onClick={() => setView(RESET)}>
-                RESET
-              </button>
-            </div>
             <button
               className="viewer__close"
               type="button"
