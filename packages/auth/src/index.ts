@@ -35,3 +35,13 @@ export function createAuth(
 }
 
 export type Session = ReturnType<typeof createAuth>["$Infer"]["Session"];
+
+// Admin access is an allowlist of emails (ADMIN_EMAILS, comma-separated).
+export function isAdminEmail(email: string | undefined, adminEmails: string): boolean {
+  if (!email) return false;
+  const allowed = adminEmails
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+  return allowed.includes(email.toLowerCase());
+}

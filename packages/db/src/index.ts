@@ -1,15 +1,10 @@
-import { createClient } from "@libsql/client";
-import { drizzle } from "drizzle-orm/libsql";
+import type { D1Database } from "@cloudflare/workers-types";
+import { drizzle } from "drizzle-orm/d1";
 
-import type { DatabaseConfig } from "./config";
 import { relations } from "./relations";
 
-export function createDb(env: DatabaseConfig) {
-  const client = createClient({
-    url: env.DATABASE_URL,
-  });
-
-  return drizzle({ client, relations });
+export function createDb(d1: D1Database) {
+  return drizzle(d1, { relations });
 }
 
 export type Database = ReturnType<typeof createDb>;

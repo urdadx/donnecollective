@@ -1,0 +1,277 @@
+import { contactMessage, order, orderItem, product } from "@robert-collection/db/schema/shop";
+import { TRPCError } from "@trpc/server";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { z } from "zod";
+
+import { publicProcedure, router } from "../index";
+import { applyVerifiedPayment, markOrderFailed, markOrderPaid } from "../orders";
+
+export const productsRouter = router({
+  // Published products for the storefront, in the order set in the admin.
+  list: publicProcedure.query(({ ctx }) =>
+    ctx.db
+      .select({
+        id: product.id,
+        name: product.name,
+        description: product.description,
+        priceMinor: product.priceMinor,
+        currency: product.currency,
+        image: product.image,
+        sizes: product.sizes,
+      })
+      .from(product)
+      .where(eq(product.status, "published"))
+      .orderBy(asc(product.sortOrder), desc(product.createdAt)),
+  ),
+});
+
+export const contactRouter = router({
+  submit: publicProcedure
+    .input(
+      z.object({
+        name: z.string().trim().min(1).max(120),
+        email: z.email().max(254),
+        subject: z.string().trim().max(200).default(""),
+        message: z.string().trim().min(1).max(5000),
+        // Honeypot: hidden from people, bots tend to fill it in.
+        website: z.string().max(200).optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (input.website) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Message rejected" });
+      }
+      await ctx.db.insert(contactMessage).values({
+        id: crypto.randomUUID(),
+        name: input.name,
+        email: input.email,
+        subject: input.subject,
+        message: input.message,
+      });
+      return { ok: true };
+    }),
+});
+
+const MAX_QUANTITY = 10;
+
+const cartInput = z.object({
+  items: z
+    .array(
+      z.object({
+        productId: z.string().min(1).max(100),
+        size: z.string().trim().max(40).nullable(),
+        quantity: z.number().int().min(1).max(MAX_QUANTITY),
+      }),
+    )
+    .min(1)
+    .max(30),
+  customer: z.object({
+    name: z.string().trim().min(1).max(120),
+    email: z.email().max(254),
+    phone: z
+      .string()
+      .trim()
+      .min(7)
+      .max(30)
+      .regex(/^[+\d][\d\s()-]*$/, "Enter a valid phone number"),
+  }),
+});
+
+const referenceInput = z.object({ reference: z.string().min(1).max(64) });
+
+const parseSizes = (sizes: string) =>
+  sizes
+    .split(",")
+    .map((size) => size.trim())
+    .filter(Boolean);
+
+// Unambiguous characters only, so a reference can be read out over the phone.
+const REFERENCE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+function newReference() {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return `DN-${Array.from(bytes, (b) => REFERENCE_ALPHABET[b % REFERENCE_ALPHABET.length]).join("")}`;
+}
+
+const badRequest = (message: string) => new TRPCError({ code: "BAD_REQUEST", message });
+
+export const checkoutRouter = router({
+  // Which payment flow is active, so the storefront can label a test checkout as such.
+  config: publicProcedure.query(({ ctx }) => ({ provider: ctx.payments?.name ?? null })),
+
+  // Prices the bag from the product table (client prices are never trusted), records a pending
+  // order and hands back the provider's payment URL.
+  start: publicProcedure.input(cartInput).mutation(async ({ ctx, input }) => {
+    const payments = ctx.payments;
+    if (!payments) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: "Payments are not configured yet. Please try again later.",
+      });
+    }
+
+    // Merge duplicate lines (same product and size).
+    const lines = new Map<string, { productId: string; size: string | null; quantity: number }>();
+    for (const item of input.items) {
+      const key = `${item.productId}\u0000${item.size ?? ""}`;
+      const existing = lines.get(key);
+      if (existing) existing.quantity += item.quantity;
+      else lines.set(key, { ...item });
+    }
+
+    const productIds = [...new Set(input.items.map((item) => item.productId))];
+    const products = await ctx.db
+      .select()
+      .from(product)
+      .where(and(inArray(product.id, productIds), eq(product.status, "published")));
+    const byId = new Map(products.map((p) => [p.id, p]));
+
+    const priced = [...lines.values()].map((line) => {
+      const p = byId.get(line.productId);
+      if (!p) throw badRequest("Some pieces in your cart are no longer available.");
+      if (line.quantity > MAX_QUANTITY) {
+        throw badRequest(`You can order up to ${MAX_QUANTITY} of each piece.`);
+      }
+      const sizes = parseSizes(p.sizes);
+      if (sizes.length > 0 && (!line.size || !sizes.includes(line.size))) {
+        throw badRequest(`Choose an available size for ${p.name}.`);
+      }
+      return {
+        productId: p.id,
+        name: p.name,
+        priceMinor: p.priceMinor,
+        currency: p.currency,
+        size: sizes.length > 0 ? line.size : null,
+        quantity: line.quantity,
+      };
+    });
+
+    const currencies = new Set(priced.map((line) => line.currency));
+    if (currencies.size !== 1) {
+      throw badRequest(
+        "Your cart mixes currencies. Please check out pieces in one currency at a time.",
+      );
+    }
+    const currency = priced[0]!.currency;
+    const amountMinor = priced.reduce((sum, line) => sum + line.priceMinor * line.quantity, 0);
+    if (amountMinor <= 0) throw badRequest("Your cart total must be more than zero.");
+
+    const orderId = crypto.randomUUID();
+    const reference = newReference();
+    await ctx.db.batch([
+      ctx.db.insert(order).values({
+        id: orderId,
+        reference,
+        customerName: input.customer.name,
+        customerEmail: input.customer.email,
+        customerPhone: input.customer.phone,
+        amountMinor,
+        currency,
+        status: "pending",
+      }),
+      ctx.db.insert(orderItem).values(
+        priced.map((line) => ({
+          id: crypto.randomUUID(),
+          orderId,
+          productId: line.productId,
+          name: line.name,
+          priceMinor: line.priceMinor,
+          size: line.size,
+          quantity: line.quantity,
+        })),
+      ),
+    ]);
+
+    try {
+      const { redirectUrl } = await payments.initialize({
+        reference,
+        email: input.customer.email,
+        amountMinor,
+        currency,
+        callbackUrl: `${ctx.storefrontUrl}/checkout/complete`,
+        metadata: { order_id: orderId, customer_name: input.customer.name },
+      });
+      return { reference, redirectUrl };
+    } catch (error) {
+      console.error(error);
+      await markOrderFailed(ctx.db, reference);
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "We couldn't start the payment. Please try again.",
+      });
+    }
+  }),
+
+  // Order summary for the return page. With Paystack, a still-pending order is re-checked with
+  // the verify API, so the page doesn't depend on the webhook having arrived first.
+  confirm: publicProcedure.input(referenceInput).mutation(async ({ ctx, input }) => {
+    const load = async () => {
+      const [row] = await ctx.db
+        .select({
+          id: order.id,
+          reference: order.reference,
+          status: order.status,
+          amountMinor: order.amountMinor,
+          currency: order.currency,
+        })
+        .from(order)
+        .where(eq(order.reference, input.reference));
+      return row;
+    };
+
+    let row = await load();
+    if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Order not found" });
+
+    if (row.status === "pending" && ctx.payments?.name === "paystack") {
+      try {
+        const verified = await ctx.payments.verify(row.reference);
+        if ((await applyVerifiedPayment(ctx.db, row.reference, verified)) !== "unchanged") {
+          row = (await load()) ?? row;
+        }
+      } catch (error) {
+        // The webhook will still settle it; show the order as awaiting payment for now.
+        console.error(error);
+      }
+    }
+
+    const items = await ctx.db
+      .select({
+        name: orderItem.name,
+        size: orderItem.size,
+        quantity: orderItem.quantity,
+        priceMinor: orderItem.priceMinor,
+      })
+      .from(orderItem)
+      .where(eq(orderItem.orderId, row.id));
+
+    return {
+      reference: row.reference,
+      status: row.status,
+      amountMinor: row.amountMinor,
+      currency: row.currency,
+      items,
+    };
+  }),
+
+  // Test payment page only: records the shopper's Pay / Fail choice. Unavailable unless the mock
+  // provider is active (PAYMENT_MODE=mock and no Paystack key).
+  mockComplete: publicProcedure
+    .input(referenceInput.extend({ outcome: z.enum(["paid", "failed"]) }))
+    .mutation(async ({ ctx, input }) => {
+      if (ctx.payments?.name !== "mock") {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Test payments are not enabled" });
+      }
+      const [row] = await ctx.db
+        .select({ status: order.status })
+        .from(order)
+        .where(eq(order.reference, input.reference));
+      if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Order not found" });
+      if (row.status !== "pending") {
+        throw new TRPCError({ code: "CONFLICT", message: "This order has already been settled" });
+      }
+      const outcome =
+        input.outcome === "paid"
+          ? await markOrderPaid(ctx.db, input.reference, null)
+          : await markOrderFailed(ctx.db, input.reference);
+      return { outcome };
+    }),
+});

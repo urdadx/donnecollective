@@ -1,7 +1,17 @@
 import type { Session } from "@robert-collection/auth";
 import type { Database } from "@robert-collection/db";
 
+import type { PaymentProvider } from "./payments";
+
 export type Context = {
   session: Session | null;
+  isAdmin: boolean;
   db: Database;
+  storage: {
+    deleteImage: (key: string) => Promise<void>;
+  };
+  // Null when payments aren't configured; checkout then fails closed.
+  payments: PaymentProvider | null;
+  // The storefront's origin, used for payment return URLs.
+  storefrontUrl: string;
 };

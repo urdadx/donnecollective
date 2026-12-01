@@ -4,6 +4,7 @@ packages:
 allowBuilds:
   esbuild: true
   sharp: true
+  workerd: true
 catalog:
   zod: ^4.6.7
   typescript: ^6.0.3
@@ -22,3 +23,7 @@ catalog:
   "@types/react-dom": ^19.3.0
   tailwindcss: ^4.3.5
   drizzle-orm: 1.0.0-rc.5
+minimumReleaseAgeExclude:
+  - '@cloudflare/workers-utils@0.60.0'
+  - miniflare@5.20261129.0-beta
+  - wrangler@4.170.0

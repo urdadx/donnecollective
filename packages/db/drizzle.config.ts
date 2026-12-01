@@ -1,11 +1,8 @@
 import { defineConfig } from "drizzle-kit";
-import "varlock/auto-load";
 
+// Generates SQL only; migrations are applied to D1 with Wrangler (see apps/server).
 export default defineConfig({
   schema: "./src/schema/index.ts",
   out: "./src/migrations",
-  dialect: "turso",
-  dbCredentials: {
-    url: process.env.DATABASE_URL || "",
-  },
+  dialect: "sqlite",
 });

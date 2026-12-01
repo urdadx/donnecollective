@@ -1,7 +1,12 @@
 import { Toaster } from "@robert-collection/ui/components/sonner";
 import type { QueryClient } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import { HeadContent, Outlet, createRootRouteWithContext } from "@tanstack/react-router";
+import {
+  HeadContent,
+  Outlet,
+  createRootRouteWithContext,
+  useRouterState,
+} from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 
 import Header from "@/components/header";
@@ -20,11 +25,11 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
   head: () => ({
     meta: [
       {
-        title: "robert-collection",
+        title: "DONNE",
       },
       {
         name: "description",
-        content: "robert-collection is a web application",
+        content: "DONNE — contemporary fashion.",
       },
     ],
     links: [
@@ -37,6 +42,14 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 });
 
 function RootComponent() {
+  // The storefront and the admin render their own chrome, so skip the app shell there.
+  const hasOwnLayout = useRouterState({
+    select: (s) =>
+      s.location.pathname === "/" ||
+      s.location.pathname.startsWith("/admin") ||
+      s.location.pathname.startsWith("/checkout"),
+  });
+
   return (
     <>
       <HeadContent />
@@ -46,10 +59,14 @@ function RootComponent() {
         disableTransitionOnChange
         storageKey="vite-ui-theme"
       >
-        <div className="grid grid-rows-[auto_1fr] h-svh">
-          <Header />
+        {hasOwnLayout ? (
           <Outlet />
-        </div>
+        ) : (
+          <div className="grid grid-rows-[auto_1fr] h-svh">
+            <Header />
+            <Outlet />
+          </div>
+        )}
         <Toaster richColors />
       </ThemeProvider>
       <TanStackRouterDevtools position="bottom-left" />

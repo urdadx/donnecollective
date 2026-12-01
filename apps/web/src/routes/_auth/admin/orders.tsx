@@ -1,0 +1,281 @@
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@robert-collection/ui/components/alert-dialog";
+import { Badge } from "@robert-collection/ui/components/badge";
+import { Button } from "@robert-collection/ui/components/button";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@robert-collection/ui/components/empty";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@robert-collection/ui/components/sheet";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@robert-collection/ui/components/table";
+import type { AppRouter } from "@robert-collection/api/routers/index";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { Mail, PackageCheck, Phone, XCircle } from "lucide-react";
+import type { inferRouterOutputs } from "@trpc/server";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import Loader from "@/components/loader";
+import { PageHeader, formatDate } from "@/components/admin/page-header";
+import { formatPrice } from "@/lib/shop";
+import { trpc } from "@/utils/trpc";
+
+export const Route = createFileRoute("/_auth/admin/orders")({
+  component: OrdersPage,
+});
+
+const STATUS_BADGE = {
+  pending: { label: "Awaiting payment", variant: "outline" },
+  paid: { label: "Paid", variant: "default" },
+  fulfilled: { label: "Fulfilled", variant: "secondary" },
+  failed: { label: "Payment failed", variant: "destructive" },
+  cancelled: { label: "Cancelled", variant: "secondary" },
+} as const;
+
+function OrdersPage() {
+  const orders = useQuery(trpc.admin.orders.list.queryOptions());
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = orders.data?.find((o) => o.id === selectedId) ?? null;
+
+  return (
+    <>
+      <PageHeader
+        title="Orders"
+        description="Orders placed through checkout. Select one for details."
+      />
+      {orders.isPending ? (
+        <Loader />
+      ) : orders.data?.length === 0 ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyTitle>No orders yet</EmptyTitle>
+            <EmptyDescription>Orders appear here as soon as a shopper checks out.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <div className="rounded-lg border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Date</TableHead>
+                <TableHead>Customer</TableHead>
+                <TableHead>Items</TableHead>
+                <TableHead>Total</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Reference</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {orders.data?.map((order) => {
+                const badge = STATUS_BADGE[order.status];
+                return (
+                  <TableRow
+                    key={order.id}
+                    className="cursor-pointer"
+                    tabIndex={0}
+                    aria-label={`Order ${order.reference} from ${order.customerName}`}
+                    onClick={() => setSelectedId(order.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setSelectedId(order.id);
+                      }
+                    }}
+                  >
+                    <TableCell className="whitespace-nowrap">
+                      {formatDate(order.createdAt)}
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-medium">{order.customerName}</div>
+                      <div className="text-xs text-muted-foreground">{order.customerEmail}</div>
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {order.items
+                        .map(
+                          (item) =>
+                            `${item.quantity}× ${item.name}${item.size ? ` (${item.size})` : ""}`,
+                        )
+                        .join(", ")}
+                    </TableCell>
+                    <TableCell className="tabular-nums">
+                      {formatPrice(order.amountMinor, order.currency)}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={badge.variant}>{badge.label}</Badge>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs">{order.reference}</TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      <Sheet open={!!selected} onOpenChange={(open) => !open && setSelectedId(null)}>
+        <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+          {selected ? <OrderDetail order={selected} /> : null}
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}
+
+type Order = inferRouterOutputs<AppRouter>["admin"]["orders"]["list"][number];
+
+function OrderDetail({ order }: { order: Order }) {
+  const queryClient = useQueryClient();
+  const badge = STATUS_BADGE[order.status];
+
+  const setStatus = useMutation(
+    trpc.admin.orders.setStatus.mutationOptions({
+      onSuccess: (_data, variables) => {
+        toast.success(
+          variables.status === "fulfilled" ? "Order marked fulfilled" : "Order cancelled",
+        );
+        queryClient.invalidateQueries({ queryKey: trpc.admin.orders.list.queryKey() });
+        queryClient.invalidateQueries({ queryKey: trpc.admin.overview.queryKey() });
+      },
+      onError: (error) => toast.error(error.message),
+    }),
+  );
+
+  const canFulfil = order.status === "paid";
+  const canCancel = order.status === "paid" || order.status === "pending";
+
+  return (
+    <>
+      <SheetHeader>
+        <SheetTitle className="font-mono">{order.reference}</SheetTitle>
+        <SheetDescription>Placed {formatDate(order.createdAt)}</SheetDescription>
+        <div>
+          <Badge variant={badge.variant}>{badge.label}</Badge>
+          {order.paidAt ? (
+            <span className="ml-2 text-xs text-muted-foreground">
+              Paid {formatDate(order.paidAt)}
+            </span>
+          ) : null}
+        </div>
+      </SheetHeader>
+
+      <div className="flex flex-col gap-6 px-4 pb-6">
+        <section className="flex flex-col gap-2">
+          <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            Customer
+          </h3>
+          <div className="font-medium">{order.customerName}</div>
+          <a
+            className="flex items-center gap-2 text-sm hover:underline"
+            href={`mailto:${order.customerEmail}`}
+          >
+            <Mail className="size-4" /> {order.customerEmail}
+          </a>
+          {order.customerPhone ? (
+            <a
+              className="flex items-center gap-2 text-sm hover:underline"
+              href={`tel:${order.customerPhone}`}
+            >
+              <Phone className="size-4" /> {order.customerPhone}
+            </a>
+          ) : null}
+        </section>
+
+        <section className="flex flex-col gap-2">
+          <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            Items
+          </h3>
+          <ul className="divide-y rounded-md border">
+            {order.items.map((item) => (
+              <li key={item.id} className="flex items-start justify-between gap-3 p-3 text-sm">
+                <div>
+                  <div className="font-medium">{item.name}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {item.size ? `Size ${item.size} · ` : ""}
+                    {item.quantity} × {formatPrice(item.priceMinor, order.currency)}
+                  </div>
+                </div>
+                <div className="tabular-nums">
+                  {formatPrice(item.priceMinor * item.quantity, order.currency)}
+                </div>
+              </li>
+            ))}
+            <li className="flex justify-between p-3 text-sm font-medium">
+              <span>Total</span>
+              <span className="tabular-nums">{formatPrice(order.amountMinor, order.currency)}</span>
+            </li>
+          </ul>
+        </section>
+
+        {canFulfil || canCancel ? (
+          <section className="flex flex-col gap-2">
+            <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              Actions
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {canFulfil ? (
+                <Button
+                  disabled={setStatus.isPending}
+                  onClick={() => setStatus.mutate({ id: order.id, status: "fulfilled" })}
+                >
+                  <PackageCheck className="size-4" /> Mark fulfilled
+                </Button>
+              ) : null}
+              {canCancel ? (
+                <AlertDialog>
+                  <AlertDialogTrigger
+                    render={<Button variant="outline" disabled={setStatus.isPending} />}
+                  >
+                    <XCircle className="size-4" /> Cancel order
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Cancel order {order.reference}?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        {order.status === "paid"
+                          ? "This only changes the order's status. It does not refund the customer — issue any refund from the Paystack dashboard."
+                          : "The order will no longer be awaiting payment."}
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Keep order</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={() => setStatus.mutate({ id: order.id, status: "cancelled" })}
+                      >
+                        Cancel order
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+      </div>
+    </>
+  );
+}

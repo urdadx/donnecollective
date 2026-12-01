@@ -1,38 +1,127 @@
 import { trpcServer } from "@hono/trpc-server";
+import { applyVerifiedPayment } from "@robert-collection/api/orders";
+import { PaystackProvider, verifyPaystackSignature } from "@robert-collection/api/payments";
 import { appRouter } from "@robert-collection/api/routers/index";
+import { createAuth, isAdminEmail } from "@robert-collection/auth";
+import { createDb } from "@robert-collection/db";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 
 import { createContext } from "./context";
-import { ENV } from "./env.server";
-import { auth } from "./services";
+import type { AppEnv } from "./types";
 
-const app = new Hono();
+const app = new Hono<AppEnv>();
+
+const IMAGE_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/avif": "avif",
+};
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 app.use(logger());
-app.use(
-  "/*",
+app.use("/*", (c, next) =>
   cors({
-    origin: ENV.CORS_ORIGIN,
+    origin: c.env.CORS_ORIGIN,
     allowMethods: ["GET", "POST", "OPTIONS"],
     allowHeaders: ["Content-Type", "Authorization"],
     credentials: true,
-  }),
+  })(c, next),
 );
 
-app.on(["POST", "GET"], "/api/auth/*", async (c) => auth.handler(c.req.raw));
+// D1 and R2 are bindings on the request's env, so the database and auth are set up per request.
+app.use("/*", async (c, next) => {
+  const db = createDb(c.env.DB);
+  c.set("db", db);
+  c.set("auth", createAuth(c.env, db));
+  await next();
+});
+
+app.on(["POST", "GET"], "/api/auth/*", (c) => c.var.auth.handler(c.req.raw));
 
 app.use(
   "/trpc/*",
   trpcServer({
     endpoint: "/trpc",
     router: appRouter,
-    createContext: (_opts, context) => {
-      return createContext({ context });
-    },
+    createContext: (_opts, context) => createContext({ context }),
   }),
 );
+
+// Product image upload for the admin. Returns the R2 key to store on the product.
+app.post("/admin/images", async (c) => {
+  const session = await c.var.auth.api.getSession({ headers: c.req.raw.headers });
+  if (!session) return c.json({ error: "Authentication required" }, 401);
+  if (!isAdminEmail(session.user.email, c.env.ADMIN_EMAILS)) {
+    return c.json({ error: "Admin access required" }, 403);
+  }
+
+  const form = await c.req.formData();
+  const file = form.get("file");
+  if (!(file instanceof File)) return c.json({ error: "No file uploaded" }, 400);
+
+  const extension = IMAGE_TYPES[file.type];
+  if (!extension) return c.json({ error: "Use a JPG, PNG, WebP or AVIF image" }, 400);
+  if (file.size > MAX_IMAGE_BYTES) return c.json({ error: "Images must be 8 MB or smaller" }, 400);
+
+  const key = `products/${crypto.randomUUID()}.${extension}`;
+  await c.env.IMAGES.put(key, await file.arrayBuffer(), {
+    httpMetadata: { contentType: file.type },
+  });
+  return c.json({ key });
+});
+
+// Public image delivery from R2. Keys are unique per upload, so they can be cached forever.
+app.get("/images/*", async (c) => {
+  const key = c.req.path.slice("/images/".length);
+  if (!key.startsWith("products/")) return c.notFound();
+
+  const object = await c.env.IMAGES.get(key);
+  if (!object) return c.notFound();
+
+  return new Response(object.body as ReadableStream, {
+    headers: {
+      "Content-Type": object.httpMetadata?.contentType ?? "application/octet-stream",
+      "Cache-Control": "public, max-age=31536000, immutable",
+      ETag: object.httpEtag,
+    },
+  });
+});
+
+// Paystack webhook. Point the Paystack dashboard (Settings → API Keys & Webhooks → Webhook URL) at
+// https://<worker-host>/webhooks/paystack. The body is HMAC-SHA512-signed with the secret key; on
+// charge.success the transaction is re-verified with Paystack before the order is marked paid.
+app.post("/webhooks/paystack", async (c) => {
+  const secret = c.env.PAYSTACK_SECRET_KEY?.trim();
+  if (!secret) return c.json({ error: "Paystack is not configured" }, 503);
+
+  const rawBody = await c.req.text();
+  const signature = c.req.header("x-paystack-signature");
+  if (!(await verifyPaystackSignature(rawBody, signature, secret))) {
+    return c.json({ error: "Invalid signature" }, 401);
+  }
+
+  let event: { event?: string; data?: { reference?: unknown } };
+  try {
+    event = JSON.parse(rawBody);
+  } catch {
+    return c.json({ error: "Invalid JSON" }, 400);
+  }
+
+  // Other events are acknowledged so Paystack doesn't keep retrying them.
+  if (event.event !== "charge.success") return c.json({ ok: true });
+
+  const reference = event.data?.reference;
+  if (typeof reference !== "string" || !reference)
+    return c.json({ error: "Missing reference" }, 400);
+
+  // A failure here returns 500 so Paystack retries the webhook later.
+  const verified = await new PaystackProvider(secret).verify(reference);
+  const outcome = await applyVerifiedPayment(c.var.db, reference, verified);
+  return c.json({ ok: true, outcome });
+});
 
 app.get("/", (c) => {
   return c.text("OK");

@@ -7,22 +7,16 @@
   },
   "scripts": {
     "check-types": "tsc --noEmit",
-    "db:push": "drizzle-kit push",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate:deploy": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio",
-    "db:migrate": "drizzle-kit migrate"
+    "db:generate": "drizzle-kit generate && node scripts/sync-d1-migrations.mjs"
   },
   "dependencies": {
-    "@libsql/client": "0.18.0",
     "drizzle-orm": "catalog:",
-    "libsql": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261129.1",
     "@robert-collection/config": "workspace:*",
     "drizzle-kit": "1.0.0-rc.5",
-    "typescript": "catalog:",
-    "varlock": "catalog:"
+    "typescript": "catalog:"
   }
 }

@@ -1,0 +1,22 @@
+# Copy to .dev.vars for local development. In production, set each of these with
+# `wrangler secret put <NAME>` (or as Worker variables in the Cloudflare dashboard).
+
+# At least 32 random characters, e.g. `openssl rand -base64 32`.
+BETTER_AUTH_SECRET=
+# The Worker's own URL.
+BETTER_AUTH_URL=http://localhost:3000
+# The storefront's URL (allowed to call the API with cookies).
+CORS_ORIGIN=http://localhost:3001
+# Comma-separated emails that may use /admin. Sign up with one of these to get admin access.
+# Local test admin: admin@donne.test / donne-admin-test-pass (test-only account, local DB).
+ADMIN_EMAILS=admin@donne.test
+
+# --- Payments ---------------------------------------------------------------------------------
+# Paystack secret key. When set, checkout uses Paystack (and PAYMENT_MODE is ignored).
+# Use a TEST key locally (Paystack dashboard → Settings → API Keys & Webhooks → Test Secret Key,
+# starts with sk_test_). In production set it with `wrangler secret put PAYSTACK_SECRET_KEY`.
+PAYSTACK_SECRET_KEY=
+# Local-only test checkout without Paystack: shoppers get a "Test payment" page with Pay / Fail.
+# Leave this OUT of production. With no Paystack key and no PAYMENT_MODE=mock, checkout is disabled
+# and shows "payments not configured".
+PAYMENT_MODE=mock

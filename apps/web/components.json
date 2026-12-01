@@ -1,6 +1,6 @@
 {
   "$schema": "https://ui.shadcn.com/schema.json",
-  "style": "base-lyra",
+  "style": "base-vega",
   "rsc": false,
   "tsx": true,
   "tailwind": {
@@ -16,7 +16,7 @@
     "utils": "@robert-collection/ui/lib/utils",
     "ui": "@robert-collection/ui/components",
     "lib": "@/lib",
-    "hooks": "@/hooks"
+    "hooks": "@robert-collection/ui/hooks"
   },
   "menuColor": "default",
   "menuAccent": "subtle",

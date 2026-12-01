@@ -3,13 +3,12 @@
   "type": "module",
   "main": "src/index.ts",
   "scripts": {
-    "build": "tsdown",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
     "check-types": "tsc --noEmit",
-    "compile": "bun build --compile --no-compile-autoload-dotenv --minify --sourcemap --bytecode ./src/index.ts --outfile server",
-    "dev": "bun run --hot src/index.ts",
-    "start": "bun run dist/index.mjs",
-    "env:generate": "varlock codegen",
-    "auth:generate": "varlock run -- pnpm dlx auth@latest generate --config src/services.ts --output ../../packages/db/src/schema/auth.ts --yes"
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "db:seed:local": "wrangler d1 execute DB --local --file=seed/products.sql"
   },
   "dependencies": {
     "@hono/trpc-server": "^0.4.2",
@@ -19,14 +18,12 @@
     "@trpc/server": "catalog:",
     "better-auth": "catalog:",
     "hono": "^4.13.18",
-    "libsql": "catalog:",
-    "varlock": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261129.1",
     "@robert-collection/config": "workspace:*",
-    "@types/bun": "catalog:",
-    "tsdown": "^0.23.7",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "wrangler": "4.170.0"
   }
 }
