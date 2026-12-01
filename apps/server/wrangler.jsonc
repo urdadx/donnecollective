@@ -9,11 +9,16 @@
     {
       "binding": "DB",
       "database_name": "donne",
-      // Replace with the id printed by `wrangler d1 create donne` before deploying.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "128ce02f-0503-4dfd-a726-ac22344f6b68",
       "migrations_dir": "migrations"
     }
   ],
+  // Production storefront origins (first one is used for payment return URLs). Local dev overrides
+  // this with CORS_ORIGIN in .dev.vars.
+  "vars": {
+    "CORS_ORIGIN": "https://donnecollective.com,https://www.donnecollective.com"
+  },
+  "routes": [{ "pattern": "api.donnecollective.com", "custom_domain": true }],
   "r2_buckets": [
     {
       "binding": "IMAGES",

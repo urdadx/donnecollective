@@ -30,7 +30,8 @@ const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 app.use(logger());
 app.use("/*", (c, next) =>
   cors({
-    origin: c.env.CORS_ORIGIN,
+    // CORS_ORIGIN may list several storefront origins, comma-separated.
+    origin: c.env.CORS_ORIGIN.split(",").map((origin) => origin.trim()),
     allowMethods: ["GET", "POST", "OPTIONS"],
     allowHeaders: ["Content-Type", "Authorization"],
     credentials: true,
