@@ -1,0 +1,73 @@
+name: Deploy
+
+# Every push to main type-checks the project, then applies D1 migrations and deploys the API
+# (api.donnecollective.com) and the storefront (donnecollective.com) to Cloudflare.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits for the running one instead of racing it.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Not secret: identifies the Cloudflare account that owns the Workers, D1 and R2.
+      CLOUDFLARE_ACCOUNT_ID: c14609fdd60999d19315e7fcbcfe259f
+      # The storefront build points at the live API.
+      VITE_SERVER_URL: https://api.donnecollective.com
+    steps:
+      - uses: actions/checkout@v4
+
+      # Uses the pnpm version pinned in package.json's packageManager field.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type-check
+        run: pnpm -r check-types
+
+      - name: Check for Cloudflare token
+        id: token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN is not set in the repository secrets, so nothing was deployed."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy API (migrations + Worker)
+        if: steps.token.outputs.present == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm run deploy:server
+
+      - name: Deploy storefront
+        if: steps.token.outputs.present == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm run deploy:web
+
+      - name: Smoke test
+        if: steps.token.outputs.present == 'true'
+        run: |
+          curl -fsS --retry 5 --retry-delay 5 https://api.donnecollective.com/ | grep -q OK
+          curl -fsS --retry 5 --retry-delay 5 https://donnecollective.com/ | grep -q "<title>DONNE"
+          echo "Live API and storefront respond."

@@ -22,9 +22,9 @@
     "check": "oxlint && oxfmt --write",
     "db:migrate:local": "pnpm --filter server db:migrate:local",
     "db:seed:local": "pnpm --filter server db:seed:local",
-    "deploy:server": "pnpm --filter server db:migrate:remote && pnpm --filter server deploy",
-    "deploy:web": "VITE_SERVER_URL=https://api.donnecollective.com NODE_ENV=production pnpm --filter web build && pnpm --filter server exec wrangler deploy --config ../web/wrangler.jsonc",
-    "deploy": "pnpm deploy:server && pnpm deploy:web"
+    "deploy:server": "pnpm --filter server run db:migrate:remote && pnpm --filter server run deploy",
+    "deploy:web": "VITE_SERVER_URL=https://api.donnecollective.com NODE_ENV=production pnpm --filter web run build && pnpm --filter server exec wrangler deploy --config ../web/wrangler.jsonc",
+    "deploy:all": "pnpm run deploy:server && pnpm run deploy:web"
   },
   "dependencies": {
     "zod": "catalog:"
