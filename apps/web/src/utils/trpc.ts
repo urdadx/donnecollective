@@ -1,6 +1,6 @@
 import type { AppRouter } from "@robert-collection/api/routers/index";
 import { QueryCache, QueryClient } from "@tanstack/react-query";
-import { createTRPCClient, httpBatchLink } from "@trpc/client";
+import { TRPCClientError, createTRPCClient, httpBatchLink } from "@trpc/client";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import { toast } from "sonner";
 
@@ -20,6 +20,8 @@ function getServerUrl(url: string) {
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => {
+      // "Not signed in" is expected: the admin routes redirect to /login or show a signed-out screen.
+      if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") return;
       toast.error(error.message, {
         action: {
           label: "retry",
