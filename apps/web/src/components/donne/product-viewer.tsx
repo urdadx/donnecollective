@@ -9,7 +9,6 @@ import {
 } from "react";
 
 import type { StoreProduct } from "@/lib/cart";
-import { parseSizes } from "@/lib/cart";
 import { formatPrice, imageUrl } from "@/lib/shop";
 import { sizeGuideFor } from "@/lib/size-guides";
 
@@ -169,7 +168,6 @@ export default function ProductViewer({
   const color = colors.find((c) => c.name === colorName) ?? colors[0] ?? null;
   // A colour's own photo, falling back to the main product photo.
   const src = imageUrl(color?.image ?? product?.image);
-  const sizes = product ? parseSizes(product.sizes) : [];
   const guide = product ? sizeGuideFor(product) : null;
   const zoomed = view.scale > 1;
 
@@ -282,17 +280,6 @@ export default function ProductViewer({
                       </button>
                     ))}
                   </div>
-                </div>
-              ) : null}
-              {sizes.length > 1 ? (
-                <div className="viewer__sizes">
-                  <span className="viewer__label">AVAILABLE SIZES</span>
-                  <ul aria-label="Available sizes">
-                    {sizes.map((size) => (
-                      <li key={size}>{size}</li>
-                    ))}
-                  </ul>
-                  <span className="viewer__hint-text">You'll choose your size in the cart.</span>
                 </div>
               ) : null}
               {guide ? (

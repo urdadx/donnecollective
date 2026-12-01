@@ -776,10 +776,6 @@ body:has(.donne .viewer[open]) {
   opacity: 0.75;
 }
 
-.donne .viewer__text p.viewer__sizes {
-  font-size: 10px;
-  letter-spacing: 0.14em;
-}
 
 .donne .viewer .viewer__add {
   width: auto;
@@ -1464,9 +1460,6 @@ body:has(.donne .viewer[open]) {
   }
   .donne .viewer__text p {
     font-size: 14px;
-  }
-  .donne .viewer__text p.viewer__sizes {
-    font-size: 12px;
   }
 
   /* Cart and checkout sheet: nothing below 12px, and 16px inputs so phones don't zoom in. */

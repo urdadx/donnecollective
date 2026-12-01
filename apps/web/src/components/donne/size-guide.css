@@ -222,44 +222,13 @@
   opacity: 0.75;
 }
 
-/* Product viewer: available sizes and the size guide button. */
-.donne .viewer .viewer__sizes {
-  margin-top: 20px;
-}
-
+/* Product viewer: field labels and the size guide button. */
 .donne .viewer__label {
   display: block;
   font-size: 10px;
   letter-spacing: 0.15em;
 }
 
-.donne .viewer__sizes ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.donne .viewer__sizes li {
-  min-width: 38px;
-  height: 32px;
-  padding: 0 10px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--line);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-}
-
-.donne .viewer__hint-text {
-  display: block;
-  margin-top: 8px;
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  opacity: 0.6;
-}
 
 .donne .viewer__guide {
   display: flex;
@@ -333,8 +302,6 @@
   .donne .size-guide__note,
   .donne .size-guide__howto dt,
   .donne .viewer__label,
-  .donne .viewer__sizes li,
-  .donne .viewer__hint-text,
   .donne .viewer__guide small {
     font-size: 12px;
   }
