@@ -321,6 +321,28 @@
   .donne .size-guide__head {
     padding: 0 16px;
   }
+  /* Nothing below 12px on phones. */
+  .donne .size-guide__head h2,
+  .donne .size-guide__table {
+    font-size: 14px;
+  }
+  .donne .size-guide__back,
+  .donne .size-guide__tabs button,
+  .donne .size-guide__units button,
+  .donne .size-guide__table thead th,
+  .donne .size-guide__note,
+  .donne .size-guide__howto dt,
+  .donne .viewer__label,
+  .donne .viewer__sizes li,
+  .donne .viewer__hint-text,
+  .donne .viewer__guide small {
+    font-size: 12px;
+  }
+  .donne .size-guide__bar,
+  .donne .size-guide__howto dd,
+  .donne .viewer__guide strong {
+    font-size: 13px;
+  }
   .donne .size-guide__body {
     padding: 20px 16px 32px;
   }

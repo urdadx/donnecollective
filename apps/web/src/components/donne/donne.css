@@ -215,7 +215,13 @@
   flex-direction: column;
 }
 
-.donne .mobile-menu nav a {
+.donne .mobile-menu nav a,
+.donne .mobile-menu nav button {
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
   font-family: var(--display);
   font-weight: 800;
   font-size: clamp(36px, 10vw, 66px);
@@ -1292,6 +1298,10 @@ body:has(.donne .viewer[open]) {
 }
 
 @media (max-width: 1000px) {
+  /* The hamburger menu takes over here, and the cart moves into it. */
+  .donne .header-utility .bag-toggle {
+    display: none;
+  }
   .donne .site-header {
     grid-template-columns: 130px 1fr;
   }
@@ -1398,9 +1408,97 @@ body:has(.donne .viewer[open]) {
   .donne .checkout-page__actions {
     grid-template-columns: 1fr;
   }
+  /* The product viewer becomes a bottom sheet. */
   .donne .viewer {
-    width: 100vw;
-    height: 100svh;
+    width: 100%;
+    max-width: 100%;
+    height: 92svh;
+    margin: auto 0 0;
+    border-top: 1px solid var(--line);
+  }
+  .donne .viewer::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    z-index: 6;
+    width: 40px;
+    height: 4px;
+    margin-left: -20px;
+    border-radius: 2px;
+    background: rgb(5 5 5 / 0.25);
+    pointer-events: none;
+  }
+  .donne .viewer[open] {
+    animation: viewer-sheet-in 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  /* Keep the photo usable on short phones; the details scroll instead. */
+  .donne .viewer__inner {
+    grid-template-rows: auto minmax(220px, 1fr) auto;
+  }
+  .donne .viewer__info {
+    max-height: 52svh;
+    overflow-y: auto;
+  }
+  .donne .viewer__bar {
+    height: 60px;
+    padding: 8px 16px 0;
+  }
+  .donne .viewer__zoom button,
+  .donne .viewer__close {
+    min-width: 40px;
+    height: 40px;
+    font-size: 13px;
+  }
+  .donne .viewer__zoom span {
+    font-size: 12px;
+  }
+  .donne .viewer__close {
+    font-size: 12px;
+  }
+  .donne .viewer__text h2 {
+    font-size: 15px;
+  }
+  .donne .viewer__price {
+    font-size: 15px;
+  }
+  .donne .viewer__text p {
+    font-size: 14px;
+  }
+  .donne .viewer__text p.viewer__sizes {
+    font-size: 12px;
+  }
+
+  /* Cart and checkout sheet: nothing below 12px, and 16px inputs so phones don't zoom in. */
+  .donne .bag__head h2,
+  .donne .bag__total {
+    font-size: 15px;
+  }
+  .donne .bag__close,
+  .donne .bag__back,
+  .donne .bag__line p,
+  .donne .bag__note,
+  .donne .bag__field label,
+  .donne .bag__color-name,
+  .donne .bag__remove {
+    font-size: 12px;
+  }
+  .donne .bag__line h3,
+  .donne .bag__line-top span,
+  .donne .bag__qty span,
+  .donne .bag__section,
+  .donne .bag__error,
+  .donne .bag__empty {
+    font-size: 13px;
+  }
+  .donne .bag__sizes button {
+    min-width: 38px;
+    height: 38px;
+    font-size: 12px;
+  }
+  .donne .bag__field input,
+  .donne .bag__field textarea {
+    font-size: 16px;
   }
   .donne .viewer__info {
     flex-direction: column;
@@ -1414,6 +1512,12 @@ body:has(.donne .viewer[open]) {
   }
   .donne .viewer__hint {
     display: none;
+  }
+}
+
+@keyframes viewer-sheet-in {
+  from {
+    transform: translateY(100%);
   }
 }
 

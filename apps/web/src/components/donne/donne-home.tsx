@@ -64,7 +64,16 @@ function SiteHeader({ onOpenMenu, onOpenBag }: { onOpenMenu: () => void; onOpenB
   );
 }
 
-function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+function MobileMenu({
+  open,
+  onClose,
+  onOpenBag,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onOpenBag: () => void;
+}) {
+  const bagCount = useCart().reduce((sum, line) => sum + line.quantity, 0);
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
@@ -87,6 +96,17 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             {link.label}
           </a>
         ))}
+        {/* On phones the cart lives here instead of in the header. */}
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => {
+            onClose();
+            onOpenBag();
+          }}
+        >
+          CART ({bagCount})
+        </button>
       </nav>
       <div className="mobile-menu__meta">
         <span>DONNE</span>
@@ -328,7 +348,7 @@ export default function DonneHome() {
           openBag();
         }}
       />
-      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} onOpenBag={openBag} />
       <main id="main">
         <Hero />
         <Collection onAdded={openBag} onOpen={setViewing} />
