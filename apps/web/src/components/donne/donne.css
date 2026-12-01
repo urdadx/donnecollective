@@ -320,7 +320,7 @@
   background: var(--paper);
 }
 
-/* Heading sits on one row: title left, link right, with a rule underneath. */
+/* Section title with a rule underneath. */
 .donne .section-heading {
   display: flex;
   justify-content: space-between;
@@ -1346,9 +1346,6 @@ body:has(.donne .viewer[open]) {
     padding-bottom: 22px;
     margin-bottom: 40px;
   }
-  .donne .section-heading .text-link {
-    margin-top: 22px;
-  }
   .donne .section-heading h2 {
     font-size: 11vw;
   }
@@ -1417,16 +1414,13 @@ body:has(.donne .viewer[open]) {
     max-height: 52svh;
     overflow-y: auto;
   }
+  /* On the sheet the bar is just the grab handle; tap the dimmed area above to close. */
   .donne .viewer__bar {
-    height: 60px;
-    padding: 8px 16px 0;
+    height: 24px;
+    padding: 0;
   }
   .donne .viewer__close {
-    min-width: 40px;
-    height: 40px;
-  }
-  .donne .viewer__close {
-    font-size: 12px;
+    display: none;
   }
   .donne .viewer__text h2 {
     font-size: 15px;

@@ -216,9 +216,6 @@ function Collection({
     <section className="collection" id="collection">
       <div className="section-heading">
         <h2>NEW ARRIVALS</h2>
-        <a className="text-link" href="#collection">
-          VIEW ALL PIECES
-        </a>
       </div>
       {products.data && products.data.length === 0 ? (
         <p className="collection__empty">New pieces are on their way.</p>
