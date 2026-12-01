@@ -1,0 +1,54 @@
+/* Product viewer, desktop: photo on the left, details on the right. Phones keep the stacked layout
+   from donne.css. Selectors carry an extra .viewer so they win over donne.css, which loads later. */
+@media (min-width: 701px) {
+  .donne .viewer .viewer__inner {
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 34%, 400px);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .donne .viewer .viewer__bar {
+    grid-column: 1 / -1;
+  }
+
+  .donne .viewer .viewer__stage {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .donne .viewer .viewer__info {
+    grid-column: 2;
+    grid-row: 2;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 28px;
+    padding: 36px 32px;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+    overflow-y: auto;
+  }
+
+  .donne .viewer .viewer__text {
+    flex: 0 0 auto;
+  }
+
+  .donne .viewer .viewer__text h2 {
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  .donne .viewer .viewer__price {
+    margin-top: 10px;
+    font-size: 15px;
+  }
+
+  .donne .viewer .viewer__text p {
+    margin-top: 22px;
+    font-size: 13px;
+  }
+
+  .donne .viewer .viewer__add {
+    width: 100%;
+    min-width: 0;
+  }
+}

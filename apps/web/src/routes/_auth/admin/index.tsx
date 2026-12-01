@@ -43,7 +43,7 @@ function OverviewPage() {
             <Card>
               <CardHeader>
                 <CardDescription>{stat.label}</CardDescription>
-                <CardTitle className="text-3xl tabular-nums">
+                <CardTitle className="donne-admin__stat tabular-nums">
                   {overview.isPending ? "–" : stat.value}
                 </CardTitle>
               </CardHeader>

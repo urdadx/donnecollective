@@ -11,6 +11,19 @@ import {
 import type { StoreProduct } from "@/lib/cart";
 import { parseSizes } from "@/lib/cart";
 import { formatPrice, imageUrl } from "@/lib/shop";
+import { sizeGuideFor } from "@/lib/size-guides";
+
+import SizeGuidePanel from "./size-guide";
+import "./product-viewer.css";
+
+function RulerIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="viewer__guide-icon">
+      <path d="M3 15.5 15.5 3 21 8.5 8.5 21z" />
+      <path d="m7 12 1.6 1.6M9.5 9.5l2.4 2.4M12 7l1.6 1.6M14.5 4.5l2.4 2.4" />
+    </svg>
+  );
+}
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 4;
@@ -38,12 +51,20 @@ export default function ProductViewer({
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ distance: number; view: View } | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const guideButtonRef = useRef<HTMLButtonElement>(null);
+  const closeGuide = () => {
+    setGuideOpen(false);
+    // Return focus to the button that opened the guide.
+    requestAnimationFrame(() => guideButtonRef.current?.focus());
+  };
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (product && !dialog.open) {
       setView(RESET);
+      setGuideOpen(false);
       dialog.showModal();
     } else if (!product && dialog.open) {
       dialog.close();
@@ -143,6 +164,7 @@ export default function ProductViewer({
 
   const src = imageUrl(product?.image);
   const sizes = product ? parseSizes(product.sizes) : [];
+  const guide = product ? sizeGuideFor(product) : null;
   const zoomed = view.scale > 1;
 
   return (
@@ -151,6 +173,13 @@ export default function ProductViewer({
       className="viewer"
       aria-labelledby="viewer-title"
       onClose={onClose}
+      onCancel={(event) => {
+        // Escape closes the size guide first, then the viewer.
+        if (guideOpen) {
+          event.preventDefault();
+          closeGuide();
+        }
+      }}
       onClick={(event) => {
         // A click on the backdrop (the dialog element itself) closes it.
         if (event.target === event.currentTarget) dialogRef.current?.close();
@@ -223,7 +252,33 @@ export default function ProductViewer({
                 {formatPrice(product.priceMinor, product.currency)}
               </span>
               {product.description ? <p>{product.description}</p> : null}
-              {sizes.length > 1 ? <p className="viewer__sizes">SIZES {sizes.join(" · ")}</p> : null}
+              {sizes.length > 1 ? (
+                <div className="viewer__sizes">
+                  <span className="viewer__label">AVAILABLE SIZES</span>
+                  <ul aria-label="Available sizes">
+                    {sizes.map((size) => (
+                      <li key={size}>{size}</li>
+                    ))}
+                  </ul>
+                  <span className="viewer__hint-text">You'll choose your size in the cart.</span>
+                </div>
+              ) : null}
+              {guide ? (
+                <button
+                  ref={guideButtonRef}
+                  type="button"
+                  className="viewer__guide"
+                  aria-haspopup="dialog"
+                  onClick={() => setGuideOpen(true)}
+                >
+                  <RulerIcon />
+                  <span>
+                    <strong>SIZE GUIDE</strong>
+                    <small>Measurements and how to measure</small>
+                  </span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              ) : null}
             </div>
             <button
               type="button"
@@ -233,6 +288,7 @@ export default function ProductViewer({
               ADD TO CART <span aria-hidden="true">→</span>
             </button>
           </div>
+          {guideOpen && guide ? <SizeGuidePanel guide={guide} onClose={closeGuide} /> : null}
         </div>
       ) : null}
     </dialog>

@@ -1,8 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { CheckoutLayout, referenceFromSearch } from "@/components/donne/checkout-layout";
+import Confetti from "@/components/donne/confetti";
 import { cart } from "@/lib/cart";
 import { formatPrice } from "@/lib/shop";
 import { trpc } from "@/utils/trpc";
@@ -64,12 +65,27 @@ function CheckoutCompletePage() {
     if (status === "paid" || status === "fulfilled") cart.clear();
   }, [status]);
 
+  // Celebrate a successful payment once per order, not on every reload of this page.
+  const [celebrate, setCelebrate] = useState(false);
+  useEffect(() => {
+    if (status !== "paid" || !reference) return;
+    const key = `donne.celebrated.${reference}`;
+    try {
+      if (window.sessionStorage.getItem(key)) return;
+      window.sessionStorage.setItem(key, "1");
+    } catch {
+      // Storage unavailable: still celebrate.
+    }
+    setCelebrate(true);
+  }, [status, reference]);
+
   const data = order.data;
   const copy = data ? COPY[data.status] : null;
   const failed = data?.status === "failed";
 
   return (
     <CheckoutLayout>
+      {celebrate ? <Confetti /> : null}
       <span className="checkout-page__eyebrow">YOUR ORDER</span>
       {!reference ? (
         <>

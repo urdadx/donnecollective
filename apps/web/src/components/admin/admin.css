@@ -1,0 +1,234 @@
+/*
+ * DONNE admin theme: the storefront's paper, ink and maroon palette, monospace body type, tight
+ * Arial display headings and square edges, applied by overriding the UI kit's theme variables.
+ * The class sits on <html> (added by the admin layout) so dialogs and sheets rendered in portals
+ * get it too. `html.donne-admin` outranks the `.dark` theme class.
+ */
+html.donne-admin {
+  --donne-ink: #050505;
+  --donne-paper: #f1f0ec;
+  --donne-cream: #fffefa;
+  --donne-maroon: #741542;
+  --donne-line: rgb(5 5 5 / 0.14);
+  --donne-mono: "Courier New", Courier, monospace;
+  --donne-display: Arial, Helvetica, sans-serif;
+
+  --background: var(--donne-paper);
+  --foreground: var(--donne-ink);
+  --card: var(--donne-cream);
+  --card-foreground: var(--donne-ink);
+  --popover: var(--donne-cream);
+  --popover-foreground: var(--donne-ink);
+  --primary: var(--donne-ink);
+  --primary-foreground: #fff;
+  --secondary: #e6e3dc;
+  --secondary-foreground: var(--donne-ink);
+  --muted: #e6e3dc;
+  --muted-foreground: rgb(5 5 5 / 0.58);
+  --accent: #e6e3dc;
+  --accent-foreground: var(--donne-ink);
+  --destructive: #b42318;
+  --border: var(--donne-line);
+  --input: rgb(5 5 5 / 0.28);
+  --ring: var(--donne-ink);
+  --radius: 0px;
+
+  color-scheme: light;
+  background: var(--donne-paper);
+}
+
+html.donne-admin body {
+  background: var(--donne-paper);
+  color: var(--donne-ink);
+  font-family: var(--donne-mono);
+  letter-spacing: 0.02em;
+}
+
+/* Square edges everywhere, including components with hard-coded rounding. */
+html.donne-admin [data-slot],
+html.donne-admin .donne-admin__shell * {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Display headings: the storefront's big, tight Arial. */
+html.donne-admin .donne-admin__title {
+  font-family: var(--donne-display);
+  font-weight: 400;
+  font-size: clamp(34px, 4vw, 56px);
+  line-height: 0.9;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+}
+
+html.donne-admin .donne-admin__description {
+  margin-top: 14px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+html.donne-admin [data-slot="card-title"],
+html.donne-admin [data-slot="alert-dialog-title"],
+html.donne-admin [data-slot="empty-title"] {
+  font-family: var(--donne-display);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+/* Small caps labels, like the storefront's nav and form labels. */
+html.donne-admin [data-slot="table-head"],
+html.donne-admin [data-slot="card-description"],
+html.donne-admin [data-slot="field-label"],
+html.donne-admin [data-slot="label"],
+html.donne-admin .donne-admin__label {
+  font-family: var(--donne-mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+html.donne-admin [data-slot="table-head"] {
+  color: var(--muted-foreground);
+}
+
+html.donne-admin [data-slot="table-row"] {
+  border-color: var(--donne-line);
+}
+
+/* Buttons and badges: uppercase, letter-spaced, flat. */
+html.donne-admin [data-slot="button"],
+html.donne-admin [data-slot="alert-dialog-trigger"],
+html.donne-admin [data-slot="alert-dialog-cancel"],
+html.donne-admin [data-slot="alert-dialog-action"] {
+  font-family: var(--donne-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+html.donne-admin [data-slot="badge"] {
+  font-family: var(--donne-mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Inputs: underlined like the storefront's forms. */
+html.donne-admin [data-slot="input"],
+html.donne-admin [data-slot="textarea"],
+html.donne-admin [data-slot="native-select"] {
+  font-family: var(--donne-mono);
+  background: var(--donne-cream);
+  letter-spacing: 0.04em;
+}
+
+html.donne-admin [data-slot="card"] {
+  border: 1px solid var(--donne-line);
+  background: var(--donne-cream);
+}
+
+/* Layout chrome */
+.donne-admin__shell {
+  min-height: 100svh;
+}
+
+.donne-admin__sidebar {
+  background: var(--donne-cream);
+  border-color: var(--donne-line);
+}
+
+.donne-admin__wordmark {
+  font-family: var(--donne-display);
+  font-weight: 900;
+  font-stretch: condensed;
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: -0.07em;
+}
+
+.donne-admin__wordmark span {
+  margin-left: 8px;
+  font-family: var(--donne-mono);
+  font-weight: 400;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  vertical-align: 4px;
+  color: var(--donne-maroon);
+}
+
+.donne-admin__nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-left: 2px solid transparent;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgb(5 5 5 / 0.6);
+  transition:
+    color 0.2s,
+    background 0.2s,
+    border-color 0.2s;
+}
+
+.donne-admin__nav-link:hover {
+  color: var(--donne-ink);
+  background: var(--donne-paper);
+}
+
+.donne-admin__nav-link[data-status="active"] {
+  color: var(--donne-maroon);
+  border-left-color: var(--donne-maroon);
+  background: var(--donne-paper);
+}
+
+.donne-admin__nav-link svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.5;
+}
+
+.donne-admin__meta {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: rgb(5 5 5 / 0.6);
+}
+
+/* Stat numbers on the overview cards. */
+html.donne-admin .donne-admin__stat {
+  font-family: var(--donne-display);
+  font-size: 48px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+/* Product names styled like the storefront's product cards. */
+html.donne-admin .donne-admin__product-name {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 768px) {
+  .donne-admin__nav-link {
+    padding-inline: 24px;
+  }
+}
+
+@media (max-width: 767px) {
+  .donne-admin__nav-link {
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+  }
+
+  .donne-admin__nav-link[data-status="active"] {
+    border-bottom-color: var(--donne-maroon);
+  }
+}

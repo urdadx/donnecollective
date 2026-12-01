@@ -383,32 +383,47 @@
   transform: scale(1.025);
 }
 
-.donne .product__arrow {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  background: var(--paper);
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  font-size: 15px;
-  opacity: 0;
-  translate: 0 6px;
-  transition:
-    opacity 0.3s,
-    translate 0.3s;
+.donne .product__frame {
+  position: relative;
+  overflow: hidden;
 }
 
-.donne .product:hover .product__arrow,
-.donne .product__media:focus-visible .product__arrow {
+/* Revealed over the photo on hover; always visible on touch screens. */
+.donne .product__add {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 13px 16px;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  cursor: pointer;
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity 0.3s,
+    translate 0.3s,
+    background 0.2s,
+    color 0.2s;
+}
+
+.donne .product:hover .product__add,
+.donne .product__frame:focus-within .product__add {
   opacity: 1;
   translate: 0 0;
 }
 
-/* Touch screens have no hover, so keep the arrow visible there. */
+.donne .product__add:hover,
+.donne .product__add:focus-visible {
+  background: var(--ink);
+  color: #fff;
+}
+
 @media (hover: none) {
-  .donne .product__arrow {
+  .donne .product__add {
     opacity: 1;
     translate: none;
   }
@@ -446,7 +461,7 @@
 
 .donne .contact > * {
   width: 100%;
-  max-width: 720px;
+  max-width: 600px;
   margin: 0 auto;
 }
 
@@ -580,32 +595,6 @@
 }
 
 /* Size picker + add to bag */
-.donne .product__buy {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-  margin-top: 14px;
-}
-
-.donne .product__add {
-  margin-left: auto;
-  border: 0;
-  border-bottom: 1px solid currentcolor;
-  background: transparent;
-  color: var(--ink);
-  padding: 4px 0;
-  font-size: 10px;
-  letter-spacing: 0.15em;
-  cursor: pointer;
-}
-
-.donne .product__add:hover,
-.donne .product__add:focus-visible {
-  color: var(--accent);
-}
-
 /* Product viewer */
 body:has(.donne .viewer[open]) {
   overflow: hidden;
@@ -861,8 +850,7 @@ body:has(.donne .viewer[open]) {
 }
 
 .donne .bag__close,
-.donne .bag__back,
-.donne .bag__remove {
+.donne .bag__back {
   border: 0;
   background: transparent;
   color: inherit;
@@ -870,6 +858,35 @@ body:has(.donne .viewer[open]) {
   font-size: 10px;
   letter-spacing: 0.14em;
   cursor: pointer;
+}
+
+.donne .bag__remove {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.donne .bag__remove svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.5;
+}
+
+.donne .bag__remove:hover,
+.donne .bag__remove:focus-visible {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
 }
 
 .donne .bag__close span {
@@ -1024,11 +1041,6 @@ body:has(.donne .viewer[open]) {
   font-size: 11px;
 }
 
-.donne .bag__remove {
-  border-bottom: 1px solid currentcolor;
-  padding: 2px 0;
-}
-
 .donne .bag__foot {
   margin-top: auto;
   padding: 24px;
@@ -1127,7 +1139,28 @@ body:has(.donne .viewer[open]) {
   text-transform: uppercase;
 }
 
-.donne .bag__field input {
+.donne .bag__section {
+  margin-top: 6px;
+  margin-bottom: -6px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+}
+
+.donne .bag__field label span {
+  opacity: 0.55;
+  text-transform: none;
+  letter-spacing: 0.05em;
+}
+
+.donne .bag__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.donne .bag__field input,
+.donne .bag__field textarea {
   display: block;
   width: 100%;
   border: 0;
@@ -1142,7 +1175,20 @@ body:has(.donne .viewer[open]) {
   letter-spacing: 0.08em;
 }
 
-.donne .bag__field input:focus {
+.donne .bag__field textarea {
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.5;
+}
+
+.donne .bag__field input::placeholder,
+.donne .bag__field textarea::placeholder {
+  color: var(--ink);
+  opacity: 0.35;
+}
+
+.donne .bag__field input:focus,
+.donne .bag__field textarea:focus {
   border-bottom-width: 2px;
   padding-bottom: 9px;
 }
@@ -1329,9 +1375,13 @@ body:has(.donne .viewer[open]) {
     display: block;
     margin-top: 6px;
   }
-  .donne .product__arrow {
-    width: 28px;
-    height: 28px;
+  .donne .product__add {
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    padding: 10px 8px;
+    font-size: 9px;
+    letter-spacing: 0.1em;
   }
   .donne .contact {
     padding: 64px 20px;

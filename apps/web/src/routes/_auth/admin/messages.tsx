@@ -112,9 +112,7 @@ function MessagesPage() {
                     {message.status === "new" ? <Badge>New</Badge> : null}
                     {message.status === "archived" ? <Badge variant="secondary">Archived</Badge> : null}
                   </div>
-                  <div className="mt-1 text-sm">
-                    {message.subject || <span className="text-muted-foreground">No subject</span>}
-                  </div>
+                  {message.subject ? <div className="mt-1 text-sm">{message.subject}</div> : null}
                 </div>
                 <time className="text-xs text-muted-foreground" dateTime={new Date(message.createdAt).toISOString()}>
                   {formatDate(message.createdAt)}

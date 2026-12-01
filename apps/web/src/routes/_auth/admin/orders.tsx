@@ -35,7 +35,7 @@ import {
 import type { AppRouter } from "@robert-collection/api/routers/index";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Mail, PackageCheck, Phone, XCircle } from "lucide-react";
+import { Mail, MapPin, PackageCheck, Phone, XCircle } from "lucide-react";
 import type { inferRouterOutputs } from "@trpc/server";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -112,7 +112,9 @@ function OrdersPage() {
                     </TableCell>
                     <TableCell>
                       <div className="font-medium">{order.customerName}</div>
-                      <div className="text-xs text-muted-foreground">{order.customerEmail}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {order.customerEmail || order.customerPhone}
+                      </div>
                     </TableCell>
                     <TableCell className="text-sm">
                       {order.items
@@ -189,12 +191,14 @@ function OrderDetail({ order }: { order: Order }) {
             Customer
           </h3>
           <div className="font-medium">{order.customerName}</div>
-          <a
-            className="flex items-center gap-2 text-sm hover:underline"
-            href={`mailto:${order.customerEmail}`}
-          >
-            <Mail className="size-4" /> {order.customerEmail}
-          </a>
+          {order.customerEmail ? (
+            <a
+              className="flex items-center gap-2 text-sm hover:underline"
+              href={`mailto:${order.customerEmail}`}
+            >
+              <Mail className="size-4" /> {order.customerEmail}
+            </a>
+          ) : null}
           {order.customerPhone ? (
             <a
               className="flex items-center gap-2 text-sm hover:underline"
@@ -203,6 +207,37 @@ function OrderDetail({ order }: { order: Order }) {
               <Phone className="size-4" /> {order.customerPhone}
             </a>
           ) : null}
+        </section>
+
+        <section className="flex flex-col gap-1">
+          <h3 className="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            Delivery
+          </h3>
+          {order.deliveryAddressLine1 ? (
+            <>
+              <address className="flex flex-col text-sm not-italic">
+                <span className="flex items-start gap-2">
+                  <MapPin className="mt-0.5 size-4 shrink-0" />
+                  <span className="flex flex-col">
+                    <span>{order.deliveryAddressLine1}</span>
+                    {order.deliveryAddressLine2 ? <span>{order.deliveryAddressLine2}</span> : null}
+                    <span>
+                      {[order.deliveryCity, order.deliveryRegion].filter(Boolean).join(", ")}
+                    </span>
+                    {order.deliveryPostalCode ? <span>{order.deliveryPostalCode}</span> : null}
+                    <span>{order.deliveryCountry}</span>
+                  </span>
+                </span>
+              </address>
+              {order.deliveryNotes ? (
+                <p className="mt-2 rounded-md bg-muted p-2 text-sm whitespace-pre-wrap">
+                  {order.deliveryNotes}
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">No delivery address on this order.</p>
+          )}
         </section>
 
         <section className="flex flex-col gap-2">

@@ -9,6 +9,8 @@ export type Bindings = {
   BETTER_AUTH_URL: string;
   CORS_ORIGIN: string;
   ADMIN_EMAILS: string;
+  // Receives the Paystack receipt when a shopper checks out without an email.
+  SHOP_EMAIL?: string;
   // Paystack secret key (sk_test_… / sk_live_…). When set, checkout uses Paystack.
   PAYSTACK_SECRET_KEY?: string;
   // "mock" enables the local test payment flow when no Paystack key is set. Never set in production.

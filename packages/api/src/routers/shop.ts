@@ -67,13 +67,23 @@ const cartInput = z.object({
     .max(30),
   customer: z.object({
     name: z.string().trim().min(1).max(120),
-    email: z.email().max(254),
+    // Optional: shoppers can check out with just a phone number.
+    email: z.union([z.email().max(254), z.literal("")]).default(""),
     phone: z
       .string()
       .trim()
       .min(7)
       .max(30)
       .regex(/^[+\d][\d\s()-]*$/, "Enter a valid phone number"),
+  }),
+  delivery: z.object({
+    addressLine1: z.string().trim().min(1, "Enter your street address").max(200),
+    addressLine2: z.string().trim().max(200).default(""),
+    city: z.string().trim().min(1, "Enter your town or city").max(100),
+    region: z.string().trim().min(1, "Enter your region or state").max(100),
+    postalCode: z.string().trim().max(20).default(""),
+    country: z.string().trim().min(1, "Enter your country").max(80),
+    notes: z.string().trim().max(500).default(""),
   }),
 });
 
@@ -102,7 +112,8 @@ export const checkoutRouter = router({
   // order and hands back the provider's payment URL.
   start: publicProcedure.input(cartInput).mutation(async ({ ctx, input }) => {
     const payments = ctx.payments;
-    if (!payments) {
+    const paymentEmail = input.customer.email || ctx.shopEmail;
+    if (!payments || !paymentEmail) {
       throw new TRPCError({
         code: "PRECONDITION_FAILED",
         message: "Payments are not configured yet. Please try again later.",
@@ -164,6 +175,13 @@ export const checkoutRouter = router({
         customerName: input.customer.name,
         customerEmail: input.customer.email,
         customerPhone: input.customer.phone,
+        deliveryAddressLine1: input.delivery.addressLine1,
+        deliveryAddressLine2: input.delivery.addressLine2 || null,
+        deliveryCity: input.delivery.city,
+        deliveryRegion: input.delivery.region,
+        deliveryPostalCode: input.delivery.postalCode || null,
+        deliveryCountry: input.delivery.country,
+        deliveryNotes: input.delivery.notes || null,
         amountMinor,
         currency,
         status: "pending",
@@ -184,7 +202,7 @@ export const checkoutRouter = router({
     try {
       const { redirectUrl } = await payments.initialize({
         reference,
-        email: input.customer.email,
+        email: paymentEmail,
         amountMinor,
         currency,
         callbackUrl: `${ctx.storefrontUrl}/checkout/complete`,

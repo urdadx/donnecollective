@@ -14,4 +14,7 @@ export type Context = {
   payments: PaymentProvider | null;
   // The storefront's origin, used for payment return URLs.
   storefrontUrl: string;
+  // Paystack requires an email on every payment. When a shopper leaves theirs blank, the receipt
+  // goes to this shop address instead (the first ADMIN_EMAILS entry).
+  shopEmail: string | null;
 };

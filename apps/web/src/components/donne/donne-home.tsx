@@ -128,26 +128,25 @@ function ProductCard({
 
   return (
     <article className="product">
-      <button
-        type="button"
-        className="product__media"
-        aria-label={`View ${product.name}`}
-        aria-haspopup="dialog"
-        onClick={onOpen}
-      >
-        {src ? <img src={src} alt={product.name} loading="lazy" /> : <div className="product__placeholder" />}
-        <span className="product__arrow" aria-hidden="true">
-          ↗
-        </span>
-      </button>
-      <div className="product__meta">
-        <h3>{product.name.toUpperCase()}</h3>
-        <span>{formatPrice(product.priceMinor, product.currency)}</span>
-      </div>
-      <div className="product__buy">
+      {/* Sibling buttons: the photo opens the viewer, the bar over it adds to the cart. */}
+      <div className="product__frame">
+        <button
+          type="button"
+          className="product__media"
+          aria-label={`View ${product.name}`}
+          aria-haspopup="dialog"
+          onClick={onOpen}
+        >
+          {src ? (
+            <img src={src} alt={product.name} loading="lazy" />
+          ) : (
+            <div className="product__placeholder" />
+          )}
+        </button>
         <button
           type="button"
           className="product__add"
+          aria-label={`Add ${product.name} to cart`}
           onClick={() => {
             addProductToCart(product);
             onAddedToCart();
@@ -155,6 +154,10 @@ function ProductCard({
         >
           ADD TO CART
         </button>
+      </div>
+      <div className="product__meta">
+        <h3>{product.name.toUpperCase()}</h3>
+        <span>{formatPrice(product.priceMinor, product.currency)}</span>
       </div>
     </article>
   );
@@ -221,7 +224,6 @@ function Contact() {
       {
         name: field("name"),
         email: field("email"),
-        subject: field("subject"),
         message: field("message"),
         website: field("website"),
       },
@@ -262,10 +264,6 @@ function Contact() {
               required
             />
           </div>
-        </div>
-        <div className="contact__field">
-          <label htmlFor="contact-subject">Subject</label>
-          <input id="contact-subject" name="subject" placeholder="ORDER, SIZING, APPOINTMENT…" />
         </div>
         <div className="contact__field">
           <label htmlFor="contact-message">Message</label>

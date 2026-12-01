@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { toast } from "sonner";
 
 import { MAX_LINE_QUANTITY, cart, cartLineKey, parseSizes, useCart } from "@/lib/cart";
 import { formatPrice, imageUrl } from "@/lib/shop";
@@ -46,28 +46,8 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
   const missingSize = view.some((line) => !line.unavailable && line.needsSize);
   const mixedCurrencies = currencies.size > 1;
   const paymentsOff = config.data && config.data.provider === null;
-  // A missing size doesn't disable checkout: clicking explains what's needed instead.
-  const checkoutBlocked =
-    available.length === 0 || hasUnavailable || mixedCurrencies || !!paymentsOff;
-  const canCheckout = !checkoutBlocked && !missingSize;
-
-  const goToCheckout = () => {
-    if (missingSize) {
-      const names = view
-        .filter((line) => !line.unavailable && line.needsSize)
-        .map((line) => line.name);
-      toast.error("Please select a size", {
-        description: `Choose a size for ${names.join(", ")} before checking out.`,
-      });
-      const firstOption = panelRef.current?.querySelector<HTMLButtonElement>(
-        "[data-needs-size] .bag__sizes button",
-      );
-      firstOption?.scrollIntoView({ block: "center", behavior: "smooth" });
-      firstOption?.focus({ preventScroll: true });
-      return;
-    }
-    setStep("details");
-  };
+  const canCheckout =
+    available.length > 0 && !hasUnavailable && !missingSize && !mixedCurrencies && !paymentsOff;
 
   useEffect(() => {
     if (!open) return;
@@ -110,6 +90,15 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
           quantity: line.quantity,
         })),
         customer: { name: field("name"), email: field("email"), phone: field("phone") },
+        delivery: {
+          addressLine1: field("addressLine1"),
+          addressLine2: field("addressLine2"),
+          city: field("city"),
+          region: field("region"),
+          postalCode: field("postalCode"),
+          country: field("country"),
+          notes: field("notes"),
+        },
       },
       {
         onSuccess: ({ redirectUrl }) => window.location.assign(redirectUrl),
@@ -154,7 +143,6 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
                     <li
                       key={cartLineKey(line)}
                       className={line.unavailable ? "is-unavailable" : undefined}
-                      data-needs-size={line.needsSize && !line.unavailable ? "" : undefined}
                     >
                       <div className="bag__thumb">{src ? <img src={src} alt="" /> : null}</div>
                       <div className="bag__line">
@@ -212,9 +200,11 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
                           <button
                             type="button"
                             className="bag__remove"
+                            aria-label={`Remove ${line.name} from cart`}
+                            title="Remove"
                             onClick={() => cart.remove(line)}
                           >
-                            REMOVE
+                            <X aria-hidden="true" />
                           </button>
                         </div>
                       </div>
@@ -247,8 +237,8 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
                 <button
                   type="button"
                   className="bag__primary"
-                  disabled={checkoutBlocked}
-                  onClick={goToCheckout}
+                  disabled={!canCheckout}
+                  onClick={() => setStep("details")}
                 >
                   CHECKOUT <span aria-hidden="true">→</span>
                 </button>
@@ -260,18 +250,20 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
             <button type="button" className="bag__back" onClick={() => setStep("bag")}>
               ← BACK TO CART
             </button>
+            <p className="bag__section">CONTACT</p>
             <div className="bag__field">
               <label htmlFor="checkout-name">Full name</label>
               <input id="checkout-name" name="name" autoComplete="name" required maxLength={120} />
             </div>
             <div className="bag__field">
-              <label htmlFor="checkout-email">Email address</label>
+              <label htmlFor="checkout-email">
+                Email address <span>(optional, for your receipt)</span>
+              </label>
               <input
                 id="checkout-email"
                 name="email"
                 type="email"
                 autoComplete="email"
-                required
                 maxLength={254}
               />
             </div>
@@ -285,7 +277,88 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
                 required
                 minLength={7}
                 maxLength={30}
-                pattern="[+0-9][0-9 ()\-]*"
+                pattern="[+0-9][0-9 \(\)\-]*"
+              />
+            </div>
+            <p className="bag__section">DELIVERY</p>
+            <div className="bag__field">
+              <label htmlFor="checkout-address1">Street address</label>
+              <input
+                id="checkout-address1"
+                name="addressLine1"
+                autoComplete="address-line1"
+                required
+                maxLength={200}
+              />
+            </div>
+            <div className="bag__field">
+              <label htmlFor="checkout-address2">
+                Apartment, suite, landmark <span>(optional)</span>
+              </label>
+              <input
+                id="checkout-address2"
+                name="addressLine2"
+                autoComplete="address-line2"
+                maxLength={200}
+              />
+            </div>
+            <div className="bag__row">
+              <div className="bag__field">
+                <label htmlFor="checkout-city">Town / city</label>
+                <input
+                  id="checkout-city"
+                  name="city"
+                  autoComplete="address-level2"
+                  required
+                  maxLength={100}
+                />
+              </div>
+              <div className="bag__field">
+                <label htmlFor="checkout-region">Region / state</label>
+                <input
+                  id="checkout-region"
+                  name="region"
+                  autoComplete="address-level1"
+                  required
+                  maxLength={100}
+                />
+              </div>
+            </div>
+            <div className="bag__row">
+              <div className="bag__field">
+                <label htmlFor="checkout-postal">
+                  Postal / digital address <span>(optional)</span>
+                </label>
+                <input
+                  id="checkout-postal"
+                  name="postalCode"
+                  autoComplete="postal-code"
+                  placeholder="e.g. GA-123-4567"
+                  maxLength={20}
+                />
+              </div>
+              <div className="bag__field">
+                <label htmlFor="checkout-country">Country</label>
+                <input
+                  id="checkout-country"
+                  name="country"
+                  autoComplete="country-name"
+                  defaultValue="Ghana"
+                  required
+                  maxLength={80}
+                />
+              </div>
+            </div>
+            <div className="bag__field">
+              <label htmlFor="checkout-notes">
+                Delivery notes <span>(optional)</span>
+              </label>
+              <textarea
+                id="checkout-notes"
+                name="notes"
+                rows={2}
+                maxLength={500}
+                placeholder="Gate code, best time to deliver…"
               />
             </div>
             <div className="bag__foot">

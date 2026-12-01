@@ -109,11 +109,11 @@ function ProductsPage() {
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className="font-medium">
+                    <TableCell>
                       <Link
                         to="/admin/products/$productId"
                         params={{ productId: product.id }}
-                        className="hover:underline"
+                        className="donne-admin__product-name hover:underline"
                       >
                         {product.name}
                       </Link>

@@ -22,6 +22,12 @@ export async function createContext({ context }: CreateContextOptions): Promise<
     },
     payments: getPaymentProvider(context.env, storefrontUrl(context.env.CORS_ORIGIN)),
     storefrontUrl: storefrontUrl(context.env.CORS_ORIGIN),
+    shopEmail:
+      context.env.SHOP_EMAIL?.trim() ||
+      context.env.ADMIN_EMAILS.split(",")
+        .map((entry) => entry.trim())
+        .find(Boolean) ||
+      null,
   };
 }
 

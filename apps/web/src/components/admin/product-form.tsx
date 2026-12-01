@@ -86,7 +86,7 @@ export function ProductForm({
   return (
     <form onSubmit={submit} className="grid max-w-5xl gap-8 lg:grid-cols-[280px_1fr]">
       <div className="flex flex-col gap-3">
-        <span className="text-sm font-medium">Photo</span>
+        <span className="donne-admin__label">Photo</span>
         <div className="relative aspect-[4/5] overflow-hidden rounded-lg border bg-muted">
           {preview ? (
             <img src={preview} alt="" className="size-full object-cover object-top" />

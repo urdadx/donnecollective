@@ -20,3 +20,8 @@ PAYSTACK_SECRET_KEY=
 # Leave this OUT of production. With no Paystack key and no PAYMENT_MODE=mock, checkout is disabled
 # and shows "payments not configured".
 PAYMENT_MODE=mock
+
+# Shop inbox for Paystack receipts when a shopper leaves their email blank (Paystack requires one).
+# Defaults to the first ADMIN_EMAILS entry. Must be a real-looking address: Paystack rejects
+# reserved test domains like .test.
+SHOP_EMAIL=orders@example.com
