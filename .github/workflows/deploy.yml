@@ -25,12 +25,12 @@ jobs:
       # The storefront build points at the live API.
       VITE_SERVER_URL: https://api.donnecollective.com
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # Uses the pnpm version pinned in package.json's packageManager field.
       - uses: pnpm/action-setup@v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: pnpm
