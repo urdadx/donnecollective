@@ -1349,23 +1349,24 @@ body:has(.donne .viewer[open]) {
   .donne .section-heading h2 {
     font-size: 11vw;
   }
+  /* One product per row on phones. */
   .donne .product-grid {
-    gap: 36px 8px;
+    grid-template-columns: 1fr;
+    gap: 40px;
   }
-  .donne .product__meta {
-    display: block;
+  .donne .product h3 {
+    font-size: 13px;
   }
   .donne .product__meta span {
-    display: block;
-    margin-top: 6px;
+    font-size: 12px;
   }
   .donne .product__add {
-    left: 6px;
-    right: 6px;
-    bottom: 6px;
-    padding: 10px 8px;
-    font-size: 9px;
-    letter-spacing: 0.1em;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    padding: 14px 16px;
+    font-size: 12px;
+    letter-spacing: 0.15em;
   }
   .donne .contact {
     padding: 64px 20px;
@@ -1414,15 +1415,22 @@ body:has(.donne .viewer[open]) {
     max-height: 52svh;
     overflow-y: auto;
   }
-  /* Grab handle on top, Close underneath it on the right. */
+  /* The bar is just the grab handle: swipe it down (or tap the dimmed strip above) to close. */
   .donne .viewer__bar {
-    height: 56px;
-    padding: 12px 8px 0 16px;
+    height: 36px;
+    padding: 0;
+    touch-action: none;
+    cursor: grab;
+  }
+  .donne .viewer {
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .donne .viewer.is-sheet-dragging {
+    transition: none;
+    cursor: grabbing;
   }
   .donne .viewer__close {
-    min-width: 40px;
-    height: 40px;
-    font-size: 12px;
+    display: none;
   }
   .donne .viewer__text h2 {
     font-size: 15px;

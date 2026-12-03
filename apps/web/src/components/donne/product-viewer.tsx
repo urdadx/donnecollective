@@ -32,6 +32,11 @@ const RESET: View = { scale: 1, x: 0, y: 0 };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
+// On phones the viewer is a bottom sheet that can be swiped down from its top bar to close.
+const SHEET_QUERY = "(max-width: 700px)";
+const SWIPE_CLOSE_DISTANCE = 110;
+const SWIPE_CLOSE_VELOCITY = 0.6; // px per ms
+
 // Product image viewer: wheel / pinch / double-click / buttons to zoom, drag to move around.
 export default function ProductViewer({
   product,
@@ -51,6 +56,16 @@ export default function ProductViewer({
   const [dragging, setDragging] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [colorName, setColorName] = useState<string | null>(null);
+  // How far the sheet is dragged down, and whether a finger is on it right now.
+  const [sheetOffset, setSheetOffset] = useState(0);
+  const [sheetDragging, setSheetDragging] = useState(false);
+  const sheetDrag = useRef<{
+    id: number;
+    startY: number;
+    lastY: number;
+    lastTime: number;
+    velocity: number;
+  } | null>(null);
   const guideButtonRef = useRef<HTMLButtonElement>(null);
   const closeGuide = () => {
     setGuideOpen(false);
@@ -63,6 +78,8 @@ export default function ProductViewer({
     if (!dialog) return;
     if (product && !dialog.open) {
       setView(RESET);
+      setSheetOffset(0);
+      setSheetDragging(false);
       setGuideOpen(false);
       // Start on the first colour, like a product page.
       setColorName(product.colors?.[0]?.name ?? null);
@@ -163,6 +180,48 @@ export default function ProductViewer({
     return () => stage.removeEventListener("wheel", prevent);
   }, [product]);
 
+  const onBarPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    // Swiping applies to the phone sheet only, and never starts on a button (Close).
+    if (!window.matchMedia(SHEET_QUERY).matches) return;
+    if ((event.target as Element).closest("button")) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const now = performance.now();
+    sheetDrag.current = {
+      id: event.pointerId,
+      startY: event.clientY,
+      lastY: event.clientY,
+      lastTime: now,
+      velocity: 0,
+    };
+    setSheetDragging(true);
+  };
+
+  const onBarPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = sheetDrag.current;
+    if (!drag || drag.id !== event.pointerId) return;
+    const now = performance.now();
+    drag.velocity = (event.clientY - drag.lastY) / Math.max(1, now - drag.lastTime);
+    drag.lastY = event.clientY;
+    drag.lastTime = now;
+    // Only downward; pulling up stays put.
+    setSheetOffset(Math.max(0, event.clientY - drag.startY));
+  };
+
+  const onBarPointerEnd = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = sheetDrag.current;
+    if (!drag || drag.id !== event.pointerId) return;
+    sheetDrag.current = null;
+    setSheetDragging(false);
+    const distance = Math.max(0, event.clientY - drag.startY);
+    if (distance > SWIPE_CLOSE_DISTANCE || drag.velocity > SWIPE_CLOSE_VELOCITY) {
+      // Slide the rest of the way down, then close.
+      setSheetOffset(window.innerHeight);
+      window.setTimeout(() => dialogRef.current?.close(), 200);
+    } else {
+      setSheetOffset(0);
+    }
+  };
+
   const colors = product?.colors ?? [];
   const color = colors.find((c) => c.name === colorName) ?? colors[0] ?? null;
   // A colour's own photo, falling back to the main product photo.
@@ -173,7 +232,8 @@ export default function ProductViewer({
   return (
     <dialog
       ref={dialogRef}
-      className="viewer"
+      className={`viewer${sheetDragging ? " is-sheet-dragging" : ""}`}
+      style={sheetOffset ? { transform: `translateY(${sheetOffset}px)` } : undefined}
       aria-labelledby="viewer-title"
       onClose={onClose}
       onCancel={(event) => {
@@ -190,13 +250,21 @@ export default function ProductViewer({
     >
       {product ? (
         <div className="viewer__inner">
-          <div className="viewer__bar">
+          <div
+            className="viewer__bar"
+            onPointerDown={onBarPointerDown}
+            onPointerMove={onBarPointerMove}
+            onPointerUp={onBarPointerEnd}
+            onPointerCancel={onBarPointerEnd}
+          >
             <button
               className="viewer__close"
               type="button"
+              aria-label="Close"
               onClick={() => dialogRef.current?.close()}
             >
-              CLOSE <span aria-hidden="true">×</span>
+              <span className="viewer__close-label">CLOSE</span>
+              <span aria-hidden="true">×</span>
             </button>
           </div>
 
