@@ -649,28 +649,34 @@ body:has(.donne .viewer[open]) {
   border-bottom: 1px solid var(--line);
 }
 
+/* Icon-only, bordered close button (like the cart's remove ×). */
 .donne .viewer__close {
-  min-width: 32px;
-  height: 32px;
-  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
   border: 1px solid var(--line);
   background: transparent;
   color: inherit;
-  font-size: 12px;
-  letter-spacing: 0.12em;
+  font-size: 20px;
+  line-height: 1;
   cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
 }
 
-.donne .viewer__close {
-  border: 0;
-  font-size: 10px;
-  letter-spacing: 0.14em;
+.donne .viewer__close:hover,
+.donne .viewer__close:focus-visible {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
 }
 
-.donne .viewer__close span {
-  font-size: 18px;
-  margin-left: 8px;
-  vertical-align: -2px;
+.donne .viewer__close-label {
+  display: none;
 }
 
 .donne .viewer__stage {

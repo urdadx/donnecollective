@@ -12,7 +12,6 @@ import "./donne.css";
 
 const NAV_LINKS = [
   { label: "SHOP", href: "#collection" },
-  { label: "ABOUT", href: "#contact" },
   { label: "CONTACT", href: "#contact" },
 ];
 
