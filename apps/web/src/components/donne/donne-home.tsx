@@ -149,20 +149,6 @@ function Hero() {
           SHOP NOW
         </a>
       </div>
-      {/* A slowly spinning badge; purely decorative. */}
-      <a className="hero__badge" href="#collection" aria-hidden="true" tabIndex={-1}>
-        <svg viewBox="0 0 120 120">
-          <defs>
-            <path id="hero-badge-path" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1 -88 0" />
-          </defs>
-          <text>
-            <textPath href="#hero-badge-path" textLength="272" lengthAdjust="spacing">
-              {`${BRAND} · NEW SEASON · `}
-            </textPath>
-          </text>
-        </svg>
-        <span>É</span>
-      </a>
     </section>
   );
 }
