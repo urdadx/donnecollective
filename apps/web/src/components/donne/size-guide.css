@@ -352,6 +352,8 @@
 @media (max-width: 700px) {
   .donne .size-guide__head {
     padding: 0 16px;
+    /* The guide covers the sheet's top bar, so its header is the swipe-to-close handle. */
+    touch-action: none;
   }
   /* Nothing below 12px on phones. */
   .donne .size-guide__head h2,
@@ -362,9 +364,13 @@
   .donne .size-guide__tabs button,
   .donne .size-guide__units button,
   .donne .size-guide__table thead th,
-  .donne .size-guide__note,
-  .donne .size-guide__howto dt {
+  .donne .size-guide__note {
     font-size: 12px;
+  }
+  /* How to measure: bolder titles so each measurement stands out. */
+  .donne .size-guide__howto dt {
+    font-size: 13px;
+    font-weight: 700;
   }
   .donne .size-guide__bar,
   .donne .size-guide__howto dd {

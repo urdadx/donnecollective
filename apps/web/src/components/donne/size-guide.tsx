@@ -3,6 +3,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type HTMLAttributes,
   type PointerEvent,
   type ReactNode,
 } from "react";
@@ -171,9 +172,12 @@ function ScrollTable({ children, label }: { children: ReactNode; label: string }
 export default function SizeGuidePanel({
   guide,
   onClose,
+  swipeHandlers,
 }: {
   guide: SizeGuide;
   onClose: () => void;
+  // Pointer handlers for swiping the phone sheet closed from the guide's header.
+  swipeHandlers?: HTMLAttributes<HTMLDivElement>;
 }) {
   const [tab, setTab] = useState<Tab>("chart");
   const [unit, setUnit] = useState<Unit>("cm");
@@ -205,7 +209,7 @@ export default function SizeGuidePanel({
         }
       }}
     >
-      <div className="size-guide__head">
+      <div className="size-guide__head" {...swipeHandlers}>
         <button ref={closeRef} type="button" className="size-guide__back" onClick={onClose}>
           <span aria-hidden="true">←</span> BACK
           <span className="sr-only"> to product</span>
@@ -296,7 +300,7 @@ export default function SizeGuidePanel({
           aria-modal="true"
           aria-labelledby="size-guide-full-title"
         >
-          <div className="size-guide__head">
+          <div className="size-guide__head" {...swipeHandlers}>
             <button
               ref={expandCloseRef}
               type="button"

@@ -248,6 +248,14 @@ export default function ProductViewer({
     }
   };
 
+  // The same swipe-down-to-close works from the top bar and from the size guide's header.
+  const sheetSwipe = {
+    onPointerDown: onBarPointerDown,
+    onPointerMove: onBarPointerMove,
+    onPointerUp: onBarPointerEnd,
+    onPointerCancel: onBarPointerEnd,
+  };
+
   const colors = product?.colors ?? [];
   const color = colors.find((c) => c.name === colorName) ?? colors[0] ?? null;
   // The colour's own photo (or the main photo) first, then the product's extra photos.
@@ -293,13 +301,7 @@ export default function ProductViewer({
     >
       {product ? (
         <div className="viewer__inner" ref={innerRef}>
-          <div
-            className="viewer__bar"
-            onPointerDown={onBarPointerDown}
-            onPointerMove={onBarPointerMove}
-            onPointerUp={onBarPointerEnd}
-            onPointerCancel={onBarPointerEnd}
-          >
+          <div className="viewer__bar" {...sheetSwipe}>
             <button
               className="viewer__close"
               type="button"
@@ -495,7 +497,9 @@ export default function ProductViewer({
               </button>
             </div>
           </div>
-          {guideOpen && guide ? <SizeGuidePanel guide={guide} onClose={closeGuide} /> : null}
+          {guideOpen && guide ? (
+            <SizeGuidePanel guide={guide} onClose={closeGuide} swipeHandlers={sheetSwipe} />
+          ) : null}
         </div>
       ) : null}
     </dialog>
