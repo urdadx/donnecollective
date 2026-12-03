@@ -1480,6 +1480,45 @@ body:has(.donne .viewer[open]) {
   }
 }
 
+/* Phone sheet: a compact details area so the photo gets most of the sheet. Extra .viewer in the
+   selectors keeps these ahead of the size-guide and product-viewer stylesheets. */
+@media (max-width: 700px) {
+  .donne .viewer .viewer__info {
+    gap: 10px;
+    padding: 12px 16px 14px;
+    max-height: 40svh;
+  }
+  .donne .viewer .viewer__text h2 {
+    font-size: 14px;
+  }
+  .donne .viewer .viewer__price {
+    margin-top: 4px;
+    font-size: 14px;
+  }
+  .donne .viewer .viewer__text p {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .donne .viewer .viewer__colors {
+    margin-top: 10px;
+  }
+  .donne .viewer .viewer__guide {
+    margin-top: 10px;
+    padding: 9px 12px;
+  }
+  .donne .viewer .viewer__guide small {
+    display: none;
+  }
+  .donne .viewer .viewer__add {
+    padding: 13px 24px;
+  }
+}
+
 @keyframes viewer-sheet-in {
   from {
     transform: translateY(100%);
