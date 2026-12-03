@@ -1,13 +1,16 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
-import { addProductToCart, needsColorChoice, useCart, type StoreProduct } from "@/lib/cart";
-import { HERO_IMAGE, formatPrice, imageUrl } from "@/lib/shop";
+import { addProductToCart, useCart, type StoreProduct } from "@/lib/cart";
+import { BRAND, BRAND_SHORT, HERO_IMAGE, SOCIAL_LINKS, formatPrice, imageUrl } from "@/lib/shop";
 import { trpc } from "@/utils/trpc";
 
 import BagDrawer from "./bag-drawer";
+import NewsletterPopup from "./newsletter-popup";
 import ProductViewer from "./product-viewer";
+import { SocialIcon } from "./social-icons";
 import "./donne.css";
+import "./donne-extras.css";
 
 
 const NAV_LINKS = [
@@ -41,8 +44,8 @@ function SiteHeader({ onOpenMenu, onOpenBag }: { onOpenMenu: () => void; onOpenB
         <span />
         <span className="sr-only">Open menu</span>
       </button>
-      <a className="wordmark" href="#top" aria-label="Donne home">
-        DONNE
+      <a className="wordmark" href="#top" aria-label={`${BRAND} home`}>
+        {BRAND_SHORT}
       </a>
       <nav className="desktop-nav" aria-label="Primary navigation">
         {NAV_LINKS.map((link) => (
@@ -52,11 +55,11 @@ function SiteHeader({ onOpenMenu, onOpenBag }: { onOpenMenu: () => void; onOpenB
         ))}
       </nav>
       <div className="header-utility">
-        <a className="icon-button" href="#contact" aria-label="Contact Donne">
+        <a className="icon-button" href="#contact" aria-label={`Contact ${BRAND}`}>
           <HeartIcon />
         </a>
         <button className="bag-toggle" type="button" aria-haspopup="dialog" onClick={onOpenBag}>
-          CART ({bagCount})
+          CART (<span key={bagCount} className="bag-toggle__count">{bagCount}</span>)
         </button>
       </div>
     </header>
@@ -108,82 +111,86 @@ function MobileMenu({
         </button>
       </nav>
       <div className="mobile-menu__meta">
-        <span>DONNE</span>
-        <span>SHIPPING: WORLDWIDE</span>
+        <span>{BRAND}</span>
+        <span className="mobile-menu__social">
+          {SOCIAL_LINKS.map((link) => (
+            <a
+              key={link.network}
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${BRAND} on ${link.label} (${link.handle})`}
+            >
+              <SocialIcon network={link.network} />
+            </a>
+          ))}
+        </span>
       </div>
     </div>
   );
 }
 
+// Short brand / collection blurb under the hero heading. Placeholder copy: replace with the
+// collection's own words.
+const HERO_DESCRIPTION =
+  "Elevated essentials, cut to be lived in. Heavyweight cotton, considered fits and colour with a point of view — made in small runs.";
+
 function Hero() {
   return (
-    <section className="hero" id="top" aria-label="Donne new collection">
-      <img src={HERO_IMAGE} alt="Donne editorial look in red against a blue sky" fetchPriority="high" />
+    <section className="hero" id="top" aria-labelledby="hero-title">
+      <img src={HERO_IMAGE} alt={`${BRAND} campaign look`} fetchPriority="high" />
       <div className="hero__wash" />
       <div className="hero__copy">
-        <span>THE NEW COLLECTION</span>
-        <h1>DONNE</h1>
+        <h1 id="hero-title" className="hero__eyebrow">
+          THE NEW COLLECTION
+        </h1>
+        <p className="hero__description">{HERO_DESCRIPTION}</p>
         <a className="hero__button" href="#collection">
           SHOP NOW
         </a>
       </div>
+      {/* A slowly spinning badge; purely decorative. */}
+      <a className="hero__badge" href="#collection" aria-hidden="true" tabIndex={-1}>
+        <svg viewBox="0 0 120 120">
+          <defs>
+            <path id="hero-badge-path" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1 -88 0" />
+          </defs>
+          <text>
+            <textPath href="#hero-badge-path" textLength="272" lengthAdjust="spacing">
+              {`${BRAND} · NEW SEASON · `}
+            </textPath>
+          </text>
+        </svg>
+        <span>É</span>
+      </a>
     </section>
   );
 }
 
-function ProductCard({
-  product,
-  onOpen,
-  onAddedToCart,
-}: {
-  product: StoreProduct;
-  onOpen: () => void;
-  onAddedToCart: () => void;
-}) {
+function ProductCard({ product, onOpen }: { product: StoreProduct; onOpen: () => void }) {
   const src = imageUrl(product.image);
+  // A second photo, when there is one, slides in on hover.
+  const alt = imageUrl(product.images?.[0] ?? product.colors?.[1]?.image);
 
   return (
     <article className="product">
-      {/* Sibling buttons: the photo opens the viewer, the bar over it adds to the cart. */}
-      <div className="product__frame">
-        <button
-          type="button"
-          className="product__media"
-          aria-label={`View ${product.name}`}
-          aria-haspopup="dialog"
-          onClick={onOpen}
-        >
-          {src ? (
-            <img src={src} alt={product.name} loading="lazy" />
-          ) : (
-            <div className="product__placeholder" />
-          )}
-        </button>
-        {needsColorChoice(product) ? (
-          // Pieces with colours open the viewer so the shopper picks one first.
-          <button
-            type="button"
-            className="product__add"
-            aria-label={`Choose a colour for ${product.name}`}
-            aria-haspopup="dialog"
-            onClick={onOpen}
-          >
-            CHOOSE COLOUR
-          </button>
+      <button
+        type="button"
+        className={`product__media${alt ? " has-alt" : ""}`}
+        aria-label={`View ${product.name}`}
+        aria-haspopup="dialog"
+        onClick={onOpen}
+      >
+        {src ? (
+          <img src={src} alt={product.name} loading="lazy" />
         ) : (
-          <button
-            type="button"
-            className="product__add"
-            aria-label={`Add ${product.name} to cart`}
-            onClick={() => {
-              addProductToCart(product);
-              onAddedToCart();
-            }}
-          >
-            ADD TO CART
-          </button>
+          <div className="product__placeholder" />
         )}
-      </div>
+        {alt ? <img className="product__alt" src={alt} alt="" loading="lazy" /> : null}
+        <span className="product__peek" aria-hidden="true">
+          VIEW <span>→</span>
+        </span>
+      </button>
       <div className="product__meta">
         <h3>{product.name.toUpperCase()}</h3>
         <span>{formatPrice(product.priceMinor, product.currency)}</span>
@@ -202,19 +209,27 @@ function ProductCard({
   );
 }
 
-function Collection({
-  onAdded,
-  onOpen,
-}: {
-  onAdded: () => void;
-  onOpen: (product: StoreProduct) => void;
-}) {
+function Collection({ onOpen }: { onOpen: (product: StoreProduct) => void }) {
   const products = useQuery(trpc.products.list.queryOptions());
 
   return (
     <section className="collection" id="collection">
-      <div className="section-heading">
-        <h2>NEW ARRIVALS</h2>
+      {/* Endless marquee: two identical halves, the track slides by one half and repeats. */}
+      <div className="section-heading section-heading--marquee">
+        <h2 className="sr-only">New arrivals</h2>
+        <div className="marquee" aria-hidden="true">
+          <div className="marquee__track">
+            {[0, 1].map((half) => (
+              <div className="marquee__group" key={half}>
+                {Array.from({ length: 4 }, (_, i) => (
+                  <span key={i}>
+                    NEW ARRIVALS <span className="marquee__star">✦</span>
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
       {products.data && products.data.length === 0 ? (
         <p className="collection__empty">New pieces are on their way.</p>
@@ -226,7 +241,6 @@ function Collection({
                   key={product.id}
                   product={product}
                   onOpen={() => onOpen(product)}
-                  onAddedToCart={onAdded}
                 />
               ))
             : Array.from({ length: 6 }, (_, i) => (
@@ -265,7 +279,7 @@ function Contact() {
       },
       {
         onSuccess: () => {
-          setStatus("Thank you. Your message has been received — the Donne studio will be in touch.");
+          setStatus(`Thank you. Your message has been received — the ${BRAND} team will be in touch.`);
           form.reset();
         },
         onError: () => {
@@ -320,6 +334,56 @@ function Contact() {
   );
 }
 
+function SiteFooter() {
+  return (
+    <footer className="site-footer">
+      <div className="site-footer__top">
+        <div>
+          <p className="site-footer__label">FOLLOW ALONG</p>
+          <ul className="site-footer__social">
+            {SOCIAL_LINKS.map((link) => (
+              <li key={link.network}>
+                <a href={link.href} target="_blank" rel="noopener noreferrer">
+                  <SocialIcon network={link.network} />
+                  <span>
+                    {link.label.toUpperCase()} <small>{link.handle}</small>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <nav aria-label="Footer">
+          <p className="site-footer__label">SHOP</p>
+          {NAV_LINKS.map((link) => (
+            <a key={link.label} href={link.href}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+      </div>
+      {/* Each letter hops on hover. */}
+      <p className="site-footer__mark" aria-label={BRAND}>
+        {[...BRAND].map((letter, i) =>
+          letter === " " ? (
+            <span key={i} className="site-footer__space" aria-hidden="true" />
+          ) : (
+            <span key={i} aria-hidden="true" style={{ animationDelay: `${i * 70}ms` }}>
+              {letter}
+            </span>
+          ),
+        )}
+      </p>
+      <div className="site-footer__legal">
+        <span>
+          © {new Date().getFullYear()} {BRAND}
+        </span>
+        <a href="#top">BACK TO TOP ↑</a>
+      </div>
+    </footer>
+  );
+}
+
 export default function DonneHome() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [bagOpen, setBagOpen] = useState(false);
@@ -338,8 +402,8 @@ export default function DonneHome() {
       <ProductViewer
         product={viewing}
         onClose={closeViewer}
-        onAddToCart={(product, color) => {
-          addProductToCart(product, color);
+        onAddToCart={(product, color, size) => {
+          addProductToCart(product, color, size);
           setViewing(null);
           openBag();
         }}
@@ -347,9 +411,11 @@ export default function DonneHome() {
       <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} onOpenBag={openBag} />
       <main id="main">
         <Hero />
-        <Collection onAdded={openBag} onOpen={setViewing} />
+        <Collection onOpen={setViewing} />
         <Contact />
       </main>
+      <SiteFooter />
+      <NewsletterPopup paused={bagOpen || menuOpen || viewing !== null} />
     </div>
   );
 }

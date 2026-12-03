@@ -4,6 +4,7 @@ import {
   PRODUCT_STATUSES,
   contactMessage,
   order,
+  subscriber,
   orderItem,
   product,
 } from "@robert-collection/db/schema/shop";
@@ -34,6 +35,11 @@ const productInput = z.object({
       "Each colour needs a different name",
     )
     .default([]),
+  images: z.array(z.string().trim().min(1).max(500)).max(12).default([]),
+  fabric: z.string().trim().max(200).default(""),
+  weight: z.string().trim().max(60).default(""),
+  fit: z.string().trim().max(500).default(""),
+  care: z.string().trim().max(1000).default(""),
   status: z.enum(PRODUCT_STATUSES),
   sortOrder: z.number().int().min(-10_000).max(10_000),
 });
@@ -41,9 +47,12 @@ const productInput = z.object({
 const idInput = z.object({ id: z.string().min(1) });
 
 // Images uploaded through the admin live in R2 under this prefix; anything else is an external URL.
-// Every R2 image a product uses: its main photo and any colour photos.
-const storedImages = (row: { image: string | null; colors: { image: string | null }[] }) =>
-  new Set([row.image, ...row.colors.map((c) => c.image)].filter(isStoredImage));
+// Every R2 image a product uses: its main photo, extra photos and any colour photos.
+const storedImages = (row: {
+  image: string | null;
+  images: string[];
+  colors: { image: string | null }[];
+}) => new Set([row.image, ...row.images, ...row.colors.map((c) => c.image)].filter(isStoredImage));
 
 const isStoredImage = (image: string | null | undefined): image is string =>
   !!image && image.startsWith("products/");
@@ -70,7 +79,7 @@ const productsAdminRouter = router({
     .mutation(async ({ ctx, input }) => {
       const { id, ...values } = input;
       const [existing] = await ctx.db
-        .select({ image: product.image, colors: product.colors })
+        .select({ image: product.image, images: product.images, colors: product.colors })
         .from(product)
         .where(eq(product.id, id));
       if (!existing) throw new TRPCError({ code: "NOT_FOUND", message: "Product not found" });
@@ -87,7 +96,7 @@ const productsAdminRouter = router({
 
   delete: adminProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     const [existing] = await ctx.db
-      .select({ image: product.image, colors: product.colors })
+      .select({ image: product.image, images: product.images, colors: product.colors })
       .from(product)
       .where(eq(product.id, input.id));
     if (!existing) throw new TRPCError({ code: "NOT_FOUND", message: "Product not found" });
@@ -165,25 +174,43 @@ const ordersAdminRouter = router({
     }),
 });
 
+const subscribersAdminRouter = router({
+  list: adminProcedure.query(({ ctx }) =>
+    ctx.db.select().from(subscriber).orderBy(desc(subscriber.createdAt)),
+  ),
+
+  delete: adminProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+    await ctx.db.delete(subscriber).where(eq(subscriber.id, input.id));
+    return { ok: true };
+  }),
+});
+
 export const adminRouter = router({
   // Lets the web app decide whether to show the admin area.
   me: adminProcedure.query(() => ({ ok: true })),
 
   overview: adminProcedure.query(async ({ ctx }) => {
-    const [products, messages, orders] = await Promise.all([
+    const [products, messages, orders, [subscribers]] = await Promise.all([
       ctx.db.select({ status: product.status, n: count() }).from(product).groupBy(product.status),
       ctx.db
         .select({ status: contactMessage.status, n: count() })
         .from(contactMessage)
         .groupBy(contactMessage.status),
       ctx.db.select({ status: order.status, n: count() }).from(order).groupBy(order.status),
+      ctx.db.select({ n: count() }).from(subscriber),
     ]);
     const tally = <T extends string>(rows: { status: T; n: number }[]) =>
       Object.fromEntries(rows.map((row) => [row.status, row.n])) as Partial<Record<T, number>>;
-    return { products: tally(products), messages: tally(messages), orders: tally(orders) };
+    return {
+      products: tally(products),
+      messages: tally(messages),
+      orders: tally(orders),
+      subscribers: subscribers?.n ?? 0,
+    };
   }),
 
   products: productsAdminRouter,
   messages: messagesAdminRouter,
   orders: ordersAdminRouter,
+  subscribers: subscribersAdminRouter,
 });

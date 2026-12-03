@@ -5,6 +5,6 @@ import DonneHome from "@/components/donne/donne-home";
 export const Route = createFileRoute("/")({
   component: DonneHome,
   head: () => ({
-    meta: [{ title: "DONNE — Contemporary Fashion" }],
+    meta: [{ title: "DONNÉ COLLECTIVE — Contemporary Fashion" }],
   }),
 });

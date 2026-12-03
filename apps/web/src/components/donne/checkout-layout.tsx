@@ -3,13 +3,13 @@ import type { ReactNode } from "react";
 
 import "./donne.css";
 
-// Minimal DONNE chrome for the payment and order result pages.
+// Minimal DONNÉ chrome for the payment and order result pages.
 export function CheckoutLayout({ children }: { children: ReactNode }) {
   return (
     <div className="donne checkout-page">
       <header className="checkout-page__header">
-        <Link className="wordmark" to="/" aria-label="Donne home">
-          DONNE
+        <Link className="wordmark" to="/" aria-label="DONNÉ COLLECTIVE home">
+          DONNÉ
         </Link>
       </header>
       <main className="checkout-page__main">{children}</main>

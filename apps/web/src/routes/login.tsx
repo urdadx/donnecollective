@@ -55,15 +55,15 @@ function LoginPage() {
       <aside className="donne-login__media">
         <img src={HERO_IMAGE} alt="" />
         <div className="donne-login__wash" />
-        <Link to="/" className="donne-login__wordmark" aria-label="Back to the DONNE shop">
-          DONNE
+        <Link to="/" className="donne-login__wordmark" aria-label="Back to the DONNÉ COLLECTIVE shop">
+          DONNÉ
         </Link>
         <p className="donne-login__caption">THE STUDIO</p>
       </aside>
       <main className="donne-login__panel">
         <div className="donne-login__top">
           <Link to="/" className="donne-login__mobile-wordmark">
-            DONNE
+            DONNÉ
           </Link>
           <Link to="/" className="donne-login__back">
             ← BACK TO SHOP

@@ -11,7 +11,7 @@ import { trpc } from "@/utils/trpc";
 export const Route = createFileRoute("/checkout/test-payment")({
   validateSearch: referenceFromSearch,
   component: TestPaymentPage,
-  head: () => ({ meta: [{ title: "Test payment — DONNE" }] }),
+  head: () => ({ meta: [{ title: "Test payment — DONNÉ COLLECTIVE" }] }),
 });
 
 function TestPaymentPage() {

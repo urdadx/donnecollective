@@ -12,13 +12,13 @@ import { trpc } from "@/utils/trpc";
 export const Route = createFileRoute("/checkout/complete")({
   validateSearch: referenceFromSearch,
   component: CheckoutCompletePage,
-  head: () => ({ meta: [{ title: "Your order — DONNE" }] }),
+  head: () => ({ meta: [{ title: "Your order — DONNÉ COLLECTIVE" }] }),
 });
 
 const COPY = {
   paid: {
     title: "Thank you.",
-    lead: "Your payment was received and your order is confirmed. The Donne studio will be in touch about delivery.",
+    lead: "Your payment was received and your order is confirmed. The DONNÉ COLLECTIVE team will be in touch about delivery.",
   },
   fulfilled: {
     title: "Thank you.",

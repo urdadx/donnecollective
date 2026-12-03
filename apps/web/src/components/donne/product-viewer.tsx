@@ -8,8 +8,8 @@ import {
   type WheelEvent,
 } from "react";
 
-import type { StoreProduct } from "@/lib/cart";
-import { formatPrice, imageUrl } from "@/lib/shop";
+import { parseSizes, type StoreProduct } from "@/lib/cart";
+import { DEFAULT_CARE, DEFAULT_FIT, formatPrice, imageUrl } from "@/lib/shop";
 import { sizeGuideFor } from "@/lib/size-guides";
 
 import SizeGuidePanel from "./size-guide";
@@ -36,6 +36,8 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 const SHEET_QUERY = "(max-width: 700px)";
 const SWIPE_CLOSE_DISTANCE = 110;
 const SWIPE_CLOSE_VELOCITY = 0.6; // px per ms
+// A sideways swipe on the photo this long moves to the next / previous photo.
+const SWIPE_PHOTO_DISTANCE = 50;
 
 // Product image viewer: wheel / pinch / double-click / buttons to zoom, drag to move around.
 export default function ProductViewer({
@@ -45,7 +47,7 @@ export default function ProductViewer({
 }: {
   product: StoreProduct | null;
   onClose: () => void;
-  onAddToCart: (product: StoreProduct, color: string | null) => void;
+  onAddToCart: (product: StoreProduct, color: string | null, size: string | null) => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -56,6 +58,11 @@ export default function ProductViewer({
   const [dragging, setDragging] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [colorName, setColorName] = useState<string | null>(null);
+  const [size, setSize] = useState<string | null>(null);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  // Where a one-finger drag on the photo started, to tell a swipe between photos.
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
   // How far the sheet is dragged down, and whether a finger is on it right now.
   const [sheetOffset, setSheetOffset] = useState(0);
   const [sheetDragging, setSheetDragging] = useState(false);
@@ -83,7 +90,11 @@ export default function ProductViewer({
       setGuideOpen(false);
       // Start on the first colour, like a product page.
       setColorName(product.colors?.[0]?.name ?? null);
+      const sizes = parseSizes(product.sizes);
+      setSize(sizes.length === 1 ? sizes[0]! : null);
+      setPhotoIndex(0);
       dialog.showModal();
+      innerRef.current?.scrollTo({ top: 0 });
     } else if (!product && dialog.open) {
       dialog.close();
     }
@@ -129,11 +140,16 @@ export default function ProductViewer({
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    // Photo arrows are buttons inside the stage; let them take their own clicks.
+    if ((event.target as Element).closest("button")) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    swipeStart.current =
+      pointers.current.size === 0 ? { x: event.clientX, y: event.clientY } : null;
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];
       gesture.current = { distance: Math.hypot(a!.x - b!.x, a!.y - b!.y), view };
+      swipeStart.current = null;
     }
     setDragging(true);
   };
@@ -162,6 +178,16 @@ export default function ProductViewer({
   };
 
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    if (!pointers.current.has(event.pointerId)) return;
+    const start = swipeStart.current;
+    if (start && pointers.current.size === 1 && view.scale <= 1 && event.type === "pointerup") {
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      if (Math.abs(dx) > SWIPE_PHOTO_DISTANCE && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        showPhoto(photoIndex + (dx < 0 ? 1 : -1));
+      }
+    }
+    swipeStart.current = null;
     pointers.current.delete(event.pointerId);
     if (pointers.current.size < 2) gesture.current = null;
     if (pointers.current.size === 0) setDragging(false);
@@ -224,10 +250,27 @@ export default function ProductViewer({
 
   const colors = product?.colors ?? [];
   const color = colors.find((c) => c.name === colorName) ?? colors[0] ?? null;
-  // A colour's own photo, falling back to the main product photo.
-  const src = imageUrl(color?.image ?? product?.image);
+  // The colour's own photo (or the main photo) first, then the product's extra photos.
+  const photos = [
+    ...new Set([color?.image ?? product?.image, ...(product?.images ?? [])].filter(Boolean)),
+  ].map((image) => imageUrl(image)!);
+  const current = Math.min(photoIndex, Math.max(0, photos.length - 1));
+  const src = photos[current] ?? null;
+  const sizes = product ? parseSizes(product.sizes) : [];
+  const needsSize = sizes.length > 0 && (!size || !sizes.includes(size));
   const guide = product ? sizeGuideFor(product) : null;
   const zoomed = view.scale > 1;
+  const fit = product?.fit?.trim() || DEFAULT_FIT;
+  const care = (product?.care?.trim() || DEFAULT_CARE)
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  function showPhoto(index: number) {
+    if (photos.length < 2) return;
+    setPhotoIndex((index + photos.length) % photos.length);
+    setView(RESET);
+  }
 
   return (
     <dialog
@@ -249,7 +292,7 @@ export default function ProductViewer({
       }}
     >
       {product ? (
-        <div className="viewer__inner">
+        <div className="viewer__inner" ref={innerRef}>
           <div
             className="viewer__bar"
             onPointerDown={onBarPointerDown}
@@ -263,35 +306,75 @@ export default function ProductViewer({
               aria-label="Close"
               onClick={() => dialogRef.current?.close()}
             >
-              <span className="viewer__close-label">CLOSE</span>
               <span aria-hidden="true">×</span>
             </button>
           </div>
 
-          <div
-            ref={stageRef}
-            className={`viewer__stage${zoomed ? " is-zoomed" : ""}${dragging ? " is-dragging" : ""}`}
-            onWheel={onWheel}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-            onDoubleClick={onDoubleClick}
-          >
-            {src ? (
-              <img
-                ref={imageRef}
-                src={src}
-                alt={product.name}
-                draggable={false}
-                style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}
-              />
-            ) : (
-              <div className="product__placeholder" />
-            )}
-            <span className="viewer__hint" aria-hidden="true">
-              {zoomed ? "DRAG TO MOVE · DOUBLE-CLICK TO RESET" : "SCROLL OR DOUBLE-CLICK TO ZOOM"}
-            </span>
+          <div className="viewer__gallery">
+            <div
+              ref={stageRef}
+              className={`viewer__stage${zoomed ? " is-zoomed" : ""}${dragging ? " is-dragging" : ""}`}
+              onWheel={onWheel}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
+              onDoubleClick={onDoubleClick}
+            >
+              {src ? (
+                <img
+                  key={src}
+                  ref={imageRef}
+                  src={src}
+                  alt={`${product.name}, photo ${current + 1} of ${photos.length}`}
+                  draggable={false}
+                  style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}
+                />
+              ) : (
+                <div className="product__placeholder" />
+              )}
+              {photos.length > 1 ? (
+                <>
+                  <button
+                    type="button"
+                    className="viewer__arrow viewer__arrow--prev"
+                    aria-label="Previous photo"
+                    onClick={() => showPhoto(current - 1)}
+                  >
+                    ←
+                  </button>
+                  <button
+                    type="button"
+                    className="viewer__arrow viewer__arrow--next"
+                    aria-label="Next photo"
+                    onClick={() => showPhoto(current + 1)}
+                  >
+                    →
+                  </button>
+                  <span className="viewer__count" aria-hidden="true">
+                    {current + 1} / {photos.length}
+                  </span>
+                </>
+              ) : null}
+              <span className="viewer__hint" aria-hidden="true">
+                {zoomed ? "DRAG TO MOVE · DOUBLE-CLICK TO RESET" : "SCROLL OR DOUBLE-CLICK TO ZOOM"}
+              </span>
+            </div>
+            {photos.length > 1 ? (
+              <div className="viewer__thumbs" role="group" aria-label="Photos">
+                {photos.map((photo, index) => (
+                  <button
+                    key={photo}
+                    type="button"
+                    aria-label={`Show photo ${index + 1}`}
+                    aria-pressed={index === current}
+                    onClick={() => showPhoto(index)}
+                  >
+                    <img src={photo} alt="" loading="lazy" draggable={false} />
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
 
           <div className="viewer__info">
@@ -318,10 +401,33 @@ export default function ProductViewer({
                         className={option.name === color.name ? "is-selected" : undefined}
                         onClick={() => {
                           setColorName(option.name);
+                          setPhotoIndex(0);
                           setView(RESET);
                         }}
                       >
                         <span style={{ background: option.hex }} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              {sizes.length > 0 ? (
+                <div className="viewer__sizes">
+                  <span className="viewer__label" id="viewer-size-label">
+                    SIZE{" "}
+                    <span className="viewer__color-name">{size ?? "SELECT A SIZE"}</span>
+                  </span>
+                  <div role="radiogroup" aria-labelledby="viewer-size-label">
+                    {sizes.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        role="radio"
+                        aria-checked={size === option}
+                        className={size === option ? "is-selected" : undefined}
+                        onClick={() => setSize(option)}
+                      >
+                        {option}
                       </button>
                     ))}
                   </div>
@@ -343,14 +449,51 @@ export default function ProductViewer({
                   <span aria-hidden="true">→</span>
                 </button>
               ) : null}
+
+              <div className="viewer__details">
+                {product.fabric || product.weight ? (
+                <details open>
+                  <summary>FABRIC</summary>
+                  <dl>
+                    {product.fabric ? (
+                      <div>
+                        <dt>Composition</dt>
+                        <dd>{product.fabric}</dd>
+                      </div>
+                    ) : null}
+                    {product.weight ? (
+                      <div>
+                        <dt>Weight</dt>
+                        <dd>{product.weight}</dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                </details>
+                ) : null}
+                <details>
+                  <summary>FIT</summary>
+                  <p>{fit}</p>
+                </details>
+                <details>
+                  <summary>WASHING &amp; CARE</summary>
+                  <ul>
+                    {care.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </details>
+              </div>
             </div>
-            <button
-              type="button"
-              className="bag__primary viewer__add"
-              onClick={() => onAddToCart(product, color?.name ?? null)}
-            >
-              ADD TO CART <span aria-hidden="true">→</span>
-            </button>
+            <div className="viewer__cta">
+              <button
+                type="button"
+                className="bag__primary viewer__add"
+                disabled={needsSize}
+                onClick={() => onAddToCart(product, color?.name ?? null, size)}
+              >
+                {needsSize ? "SELECT A SIZE" : "ADD TO CART"} <span aria-hidden="true">→</span>
+              </button>
+            </div>
           </div>
           {guideOpen && guide ? <SizeGuidePanel guide={guide} onClose={closeGuide} /> : null}
         </div>

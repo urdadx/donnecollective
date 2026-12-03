@@ -1,7 +1,15 @@
 import { Button } from "@robert-collection/ui/components/button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ExternalLink, Inbox, LayoutDashboard, LogOut, Package, ShoppingBag } from "lucide-react";
+import {
+  ExternalLink,
+  Inbox,
+  LayoutDashboard,
+  LogOut,
+  Mail,
+  Package,
+  ShoppingBag,
+} from "lucide-react";
 
 import { useAdminTheme } from "@/components/admin/use-admin-theme";
 import Loader from "@/components/loader";
@@ -17,6 +25,7 @@ const NAV = [
   { to: "/admin/products", label: "Products", icon: Package, exact: false },
   { to: "/admin/messages", label: "Messages", icon: Inbox, exact: false },
   { to: "/admin/orders", label: "Orders", icon: ShoppingBag, exact: false },
+  { to: "/admin/subscribers", label: "Mailing list", icon: Mail, exact: false },
 ] as const;
 
 function AdminLayout() {
@@ -55,7 +64,7 @@ function AdminLayout() {
       <aside className="donne-admin__sidebar flex shrink-0 flex-col gap-1 border-b p-4 md:sticky md:top-0 md:h-svh md:w-64 md:border-r md:border-b-0 md:px-0 md:py-6">
         <div className="flex items-center justify-between md:mb-10 md:px-6">
           <Link to="/admin" className="donne-admin__wordmark">
-            DONNE<span>ADMIN</span>
+            DONNÉ<span>ADMIN</span>
           </Link>
           <Button variant="ghost" size="sm" className="md:hidden" onClick={signOut}>
             <LogOut className="size-4" /> Sign out

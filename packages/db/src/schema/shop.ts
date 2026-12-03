@@ -37,6 +37,16 @@ export const product = sqliteTable(
       .$type<ProductColor[]>()
       .notNull()
       .default(sql`'[]'`),
+    // Extra photos shown after the main (or colour) photo, as R2 keys or absolute URLs.
+    images: text("images", { mode: "json" })
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    // Product details shown in the viewer. Fabric and weight default to the house tee spec.
+    fabric: text("fabric").notNull().default("95% cotton, 5% elastane"),
+    weight: text("weight").notNull().default("220 GSM"),
+    fit: text("fit").notNull().default(""),
+    care: text("care").notNull().default(""),
     status: text("status", { enum: PRODUCT_STATUSES }).notNull().default("draft"),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),
@@ -109,3 +119,11 @@ export const orderItem = sqliteTable(
   },
   (table) => [index("order_item_order_idx").on(table.orderId)],
 );
+
+// Visitors who joined the mailing list from the storefront pop-up.
+export const subscriber = sqliteTable("subscriber", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  source: text("source").notNull().default("popup"),
+  createdAt: createdAt(),
+});

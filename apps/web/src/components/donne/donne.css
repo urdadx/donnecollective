@@ -272,19 +272,6 @@
   width: min(94%, 980px);
 }
 
-.donne .hero__copy > span {
-  font-size: 10px;
-  letter-spacing: 0.2em;
-}
-
-.donne .hero h1 {
-  font-family: var(--display);
-  font-size: clamp(76px, 14.5vw, 230px);
-  line-height: 0.72;
-  letter-spacing: -0.08em;
-  margin: 30px 0 42px;
-  font-weight: 400;
-}
 
 .donne .text-link {
   display: inline-block;
@@ -387,52 +374,6 @@
 
 .donne .product:hover img {
   transform: scale(1.025);
-}
-
-.donne .product__frame {
-  position: relative;
-  overflow: hidden;
-}
-
-/* Revealed over the photo on hover; always visible on touch screens. */
-.donne .product__add {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  border: 0;
-  background: var(--paper);
-  color: var(--ink);
-  padding: 13px 16px;
-  font-size: 11px;
-  letter-spacing: 0.15em;
-  cursor: pointer;
-  opacity: 0;
-  translate: 0 8px;
-  transition:
-    opacity 0.3s,
-    translate 0.3s,
-    background 0.2s,
-    color 0.2s;
-}
-
-.donne .product:hover .product__add,
-.donne .product__frame:focus-within .product__add {
-  opacity: 1;
-  translate: 0 0;
-}
-
-.donne .product__add:hover,
-.donne .product__add:focus-visible {
-  background: var(--ink);
-  color: #fff;
-}
-
-@media (hover: none) {
-  .donne .product__add {
-    opacity: 1;
-    translate: none;
-  }
 }
 
 .donne .product__meta {
@@ -601,175 +542,6 @@
 }
 
 /* Size picker + add to bag */
-/* Product viewer */
-body:has(.donne .viewer[open]) {
-  overflow: hidden;
-}
-
-.donne .viewer {
-  width: min(1100px, 100vw - 32px);
-  max-width: none;
-  height: min(920px, 100svh - 32px);
-  max-height: none;
-  margin: auto;
-  padding: 0;
-  border: 0;
-  background: var(--paper);
-  color: var(--ink);
-  overflow: hidden;
-}
-
-.donne .viewer::backdrop {
-  background: rgb(5 5 5 / 0.55);
-}
-
-.donne .viewer[open] {
-  animation: viewer-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes viewer-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-
-.donne .viewer__inner {
-  height: 100%;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-}
-
-.donne .viewer__bar {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  height: 56px;
-  padding: 0 20px;
-  border-bottom: 1px solid var(--line);
-}
-
-/* Icon-only, bordered close button (like the cart's remove ×). */
-.donne .viewer__close {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: inherit;
-  font-size: 20px;
-  line-height: 1;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    color 0.2s,
-    border-color 0.2s;
-}
-
-.donne .viewer__close:hover,
-.donne .viewer__close:focus-visible {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #fff;
-}
-
-.donne .viewer__close-label {
-  display: none;
-}
-
-.donne .viewer__stage {
-  position: relative;
-  overflow: hidden;
-  background: #e6e5e0;
-  cursor: zoom-in;
-  touch-action: none;
-  user-select: none;
-}
-
-.donne .viewer__stage.is-zoomed {
-  cursor: grab;
-}
-
-.donne .viewer__stage.is-dragging.is-zoomed {
-  cursor: grabbing;
-}
-
-.donne .viewer__stage img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  transform-origin: center;
-  transition: transform 0.12s ease-out;
-  will-change: transform;
-}
-
-.donne .viewer__stage.is-dragging img {
-  transition: none;
-}
-
-.donne .viewer__stage .product__placeholder {
-  height: 100%;
-  aspect-ratio: auto;
-}
-
-.donne .viewer__hint {
-  position: absolute;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%);
-  padding: 6px 10px;
-  background: rgb(241 240 236 / 0.85);
-  font-size: 9px;
-  letter-spacing: 0.16em;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.donne .viewer__info {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 20px;
-  border-top: 1px solid var(--line);
-}
-
-.donne .viewer__text {
-  flex: 1;
-  min-width: 0;
-}
-
-.donne .viewer__text h2 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.11em;
-}
-
-.donne .viewer__price {
-  display: block;
-  margin-top: 6px;
-  font-size: 14px;
-}
-
-.donne .viewer__text p {
-  margin: 10px 0 0;
-  max-width: 560px;
-  font-size: 12px;
-  line-height: 1.6;
-  letter-spacing: 0.03em;
-  opacity: 0.75;
-}
-
-
-.donne .viewer .viewer__add {
-  width: auto;
-  flex-shrink: 0;
-  min-width: 240px;
-}
-
 /* Bag drawer */
 .donne .bag {
   position: fixed;
@@ -1124,6 +896,7 @@ body:has(.donne .viewer[open]) {
 .donne .bag__field label {
   display: block;
   font-size: 10px;
+  font-weight: 700;
   letter-spacing: 0.15em;
   text-transform: uppercase;
 }
@@ -1132,11 +905,12 @@ body:has(.donne .viewer[open]) {
   margin-top: 6px;
   margin-bottom: -6px;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 700;
   letter-spacing: 0.18em;
 }
 
 .donne .bag__field label span {
+  font-weight: 400;
   opacity: 0.55;
   text-transform: none;
   letter-spacing: 0.05em;
@@ -1158,10 +932,18 @@ body:has(.donne .viewer[open]) {
   background: transparent;
   color: var(--ink);
   padding: 10px 0;
-  margin-top: 4px;
+  margin-top: 6px;
   outline: 0;
   font-size: 14px;
+  line-height: 24px;
   letter-spacing: 0.08em;
+  -webkit-appearance: none;
+  appearance: none;
+  caret-color: var(--ink);
+}
+
+.donne .bag__field input {
+  height: 45px;
 }
 
 .donne .bag__field textarea {
@@ -1176,10 +958,10 @@ body:has(.donne .viewer[open]) {
   opacity: 0.35;
 }
 
+/* A thicker line on focus without changing the field's size, so the caret stays put. */
 .donne .bag__field input:focus,
 .donne .bag__field textarea:focus {
-  border-bottom-width: 2px;
-  padding-bottom: 9px;
+  box-shadow: inset 0 -1px 0 var(--ink);
 }
 
 /* Checkout pages (test payment, order result) */
@@ -1334,11 +1116,6 @@ body:has(.donne .viewer[open]) {
   .donne .hero > img {
     object-position: 58% 50%;
   }
-  .donne .hero h1 {
-    font-size: 13vw;
-    margin: 26px 0 34px;
-    letter-spacing: -0.07em;
-  }
   .donne .hero__copy {
     bottom: 8%;
     width: 100%;
@@ -1366,14 +1143,6 @@ body:has(.donne .viewer[open]) {
   .donne .product__meta span {
     font-size: 12px;
   }
-  .donne .product__add {
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
-    padding: 14px 16px;
-    font-size: 12px;
-    letter-spacing: 0.15em;
-  }
   .donne .contact {
     padding: 64px 20px;
     gap: 32px;
@@ -1389,65 +1158,6 @@ body:has(.donne .viewer[open]) {
   .donne .checkout-page__actions {
     grid-template-columns: 1fr;
   }
-  /* The product viewer becomes a bottom sheet. */
-  .donne .viewer {
-    width: 100%;
-    max-width: 100%;
-    height: 97svh;
-    margin: auto 0 0;
-    border-top: 1px solid var(--line);
-  }
-  .donne .viewer::before {
-    content: "";
-    position: absolute;
-    top: 7px;
-    left: 50%;
-    z-index: 6;
-    width: 40px;
-    height: 4px;
-    margin-left: -20px;
-    border-radius: 2px;
-    background: rgb(5 5 5 / 0.25);
-    pointer-events: none;
-  }
-  .donne .viewer[open] {
-    animation: viewer-sheet-in 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  /* Keep the photo usable on short phones; the details scroll instead. */
-  .donne .viewer__inner {
-    grid-template-rows: auto minmax(220px, 1fr) auto;
-  }
-  .donne .viewer__info {
-    max-height: 52svh;
-    overflow-y: auto;
-  }
-  /* The bar is just the grab handle: swipe it down (or tap the dimmed strip above) to close. */
-  .donne .viewer__bar {
-    height: 36px;
-    padding: 0;
-    touch-action: none;
-    cursor: grab;
-  }
-  .donne .viewer {
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .donne .viewer.is-sheet-dragging {
-    transition: none;
-    cursor: grabbing;
-  }
-  .donne .viewer__close {
-    display: none;
-  }
-  .donne .viewer__text h2 {
-    font-size: 15px;
-  }
-  .donne .viewer__price {
-    font-size: 15px;
-  }
-  .donne .viewer__text p {
-    font-size: 14px;
-  }
-
   /* Cart and checkout sheet: nothing below 12px, and 16px inputs so phones don't zoom in. */
   .donne .bag__head h2,
   .donne .bag__total {
@@ -1479,64 +1189,6 @@ body:has(.donne .viewer[open]) {
   .donne .bag__field textarea {
     font-size: 16px;
   }
-  .donne .viewer__info {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 14px;
-    padding: 16px;
-  }
-  .donne .viewer .viewer__add {
-    width: 100%;
-    min-width: 0;
-  }
-  .donne .viewer__hint {
-    display: none;
-  }
-}
-
-/* Phone sheet: a compact details area so the photo gets most of the sheet. Extra .viewer in the
-   selectors keeps these ahead of the size-guide and product-viewer stylesheets. */
-@media (max-width: 700px) {
-  .donne .viewer .viewer__info {
-    gap: 10px;
-    padding: 12px 16px 14px;
-    max-height: 40svh;
-  }
-  .donne .viewer .viewer__text h2 {
-    font-size: 14px;
-  }
-  .donne .viewer .viewer__price {
-    margin-top: 4px;
-    font-size: 14px;
-  }
-  .donne .viewer .viewer__text p {
-    margin-top: 6px;
-    font-size: 13px;
-    line-height: 1.45;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .donne .viewer .viewer__colors {
-    margin-top: 10px;
-  }
-  .donne .viewer .viewer__guide {
-    margin-top: 10px;
-    padding: 9px 12px;
-  }
-  .donne .viewer .viewer__guide small {
-    display: none;
-  }
-  .donne .viewer .viewer__add {
-    padding: 13px 24px;
-  }
-}
-
-@keyframes viewer-sheet-in {
-  from {
-    transform: translateY(100%);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1544,11 +1196,7 @@ body:has(.donne .viewer[open]) {
   .donne .mobile-menu,
   .donne .bag,
   .donne .bag__panel,
-  .donne .bag__scrim,
-  .donne .viewer__stage img {
+  .donne .bag__scrim {
     transition: none;
-  }
-  .donne .viewer[open] {
-    animation: none;
   }
 }

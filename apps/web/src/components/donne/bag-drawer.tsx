@@ -336,6 +336,10 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
                 maxLength={80}
               />
             </div>
+            <p className="bag__delivery-note">
+              Delivery fees are not included in your order total and are payable separately upon
+              delivery.
+            </p>
             <div className="bag__foot">
               <div className="bag__total">
                 <span>TOTAL</span>

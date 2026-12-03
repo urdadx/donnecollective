@@ -1,4 +1,4 @@
-import { contactMessage, order, orderItem, product } from "@robert-collection/db/schema/shop";
+import { contactMessage, order, orderItem, product, subscriber } from "@robert-collection/db/schema/shop";
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -19,6 +19,11 @@ export const productsRouter = router({
         image: product.image,
         sizes: product.sizes,
         colors: product.colors,
+        images: product.images,
+        fabric: product.fabric,
+        weight: product.weight,
+        fit: product.fit,
+        care: product.care,
       })
       .from(product)
       .where(eq(product.status, "published"))
@@ -49,6 +54,29 @@ export const contactRouter = router({
         subject: input.subject,
         message: input.message,
       });
+      return { ok: true };
+    }),
+});
+
+export const newsletterRouter = router({
+  // Mailing-list sign-up from the storefront pop-up. Signing up twice is not an error.
+  subscribe: publicProcedure
+    .input(
+      z.object({
+        email: z.email().max(254),
+        // Honeypot, as on the contact form.
+        website: z.string().max(200).optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (input.website) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Sign-up rejected" });
+      }
+      const email = input.email.trim().toLowerCase();
+      await ctx.db
+        .insert(subscriber)
+        .values({ id: crypto.randomUUID(), email, source: "popup" })
+        .onConflictDoNothing({ target: subscriber.email });
       return { ok: true };
     }),
 });

@@ -172,11 +172,20 @@ export type StoreProduct = {
   image: string | null;
   sizes: string;
   colors?: { name: string; hex: string; image: string | null }[];
+  images?: string[];
+  fabric?: string;
+  weight?: string;
+  fit?: string;
+  care?: string;
 };
 
-// Adds one of a product. Size is chosen in the cart (a one-size piece needs no choice); colour is
-// chosen before adding, in the product viewer, and its photo becomes the cart thumbnail.
-export function addProductToCart(product: StoreProduct, colorName: string | null = null) {
+// Adds one of a product. Size and colour are picked in the product viewer (the cart can still
+// change them); the colour's photo becomes the cart thumbnail.
+export function addProductToCart(
+  product: StoreProduct,
+  colorName: string | null = null,
+  size: string | null = null,
+) {
   const sizes = parseSizes(product.sizes);
   const color = product.colors?.find((c) => c.name === colorName) ?? null;
   cart.add({
@@ -185,7 +194,7 @@ export function addProductToCart(product: StoreProduct, colorName: string | null
     priceMinor: product.priceMinor,
     currency: product.currency,
     image: color?.image ?? product.image,
-    size: sizes.length === 1 ? sizes[0]! : null,
+    size: size && sizes.includes(size) ? size : sizes.length === 1 ? sizes[0]! : null,
     color: color?.name ?? null,
   });
 }

@@ -32,12 +32,18 @@ function OverviewPage() {
       hint: `${data?.orders.pending ?? 0} awaiting payment`,
       to: "/admin/orders",
     },
+    {
+      label: "Mailing list",
+      value: data?.subscribers ?? 0,
+      hint: "Joined from the pop-up",
+      to: "/admin/subscribers",
+    },
   ] as const;
 
   return (
     <>
-      <PageHeader title="Overview" description="What's happening in the DONNE shop." />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <PageHeader title="Overview" description="What's happening in the DONNÉ COLLECTIVE shop." />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => (
           <Link key={stat.label} to={stat.to} className="rounded-xl transition-opacity hover:opacity-80">
             <Card>

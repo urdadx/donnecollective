@@ -127,7 +127,7 @@ function MessagesPage() {
                     render={
                       <a
                         href={`mailto:${message.email}?subject=${encodeURIComponent(
-                          `Re: ${message.subject || "Your message to DONNE"}`,
+                          `Re: ${message.subject || "Your message to DONNÉ COLLECTIVE"}`,
                         )}`}
                       />
                     }

@@ -1,10 +1,171 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 
 import { formatMeasure, type SizeGuide, type Unit } from "@/lib/size-guides";
 
 import "./size-guide.css";
 
 type Tab = "chart" | "measure";
+
+function ChartTable({
+  guide,
+  unit,
+  transposed = false,
+}: {
+  guide: SizeGuide;
+  unit: Unit;
+  transposed?: boolean;
+}) {
+  const value = (size: SizeGuide["sizes"][number], key: string) =>
+    size.values[key] === undefined ? "—" : formatMeasure(size.values[key]!, unit);
+
+  if (transposed) {
+    // Measurements down the side, sizes across the top: fits a phone without scrolling.
+    return (
+      <table className="size-guide__table size-guide__table--transposed">
+        <thead>
+          <tr>
+            <th scope="col">MEASUREMENT</th>
+            {guide.sizes.map((row) => (
+              <th key={row.size} scope="col">
+                {row.size}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {guide.measures.map((measure) => (
+            <tr key={measure.key}>
+              <th scope="row">{measure.label.toUpperCase()}</th>
+              {guide.sizes.map((row) => (
+                <td key={row.size}>{value(row, measure.key)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  }
+
+  return (
+    <table className="size-guide__table">
+      <thead>
+        <tr>
+          <th scope="col">SIZE</th>
+          {guide.measures.map((measure) => (
+            <th key={measure.key} scope="col">
+              {measure.label.toUpperCase()}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {guide.sizes.map((row) => (
+          <tr key={row.size}>
+            <th scope="row">{row.size}</th>
+            {guide.measures.map((measure) => (
+              <td key={measure.key}>{value(row, measure.key)}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+// A horizontal scroller whose scrollbar is always drawn (phones hide native ones until you scroll).
+function ScrollTable({ children, label }: { children: ReactNode; label: string }) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [bar, setBar] = useState({ size: 1, offset: 0 });
+  const drag = useRef<{ id: number; x: number; scrollLeft: number } | null>(null);
+
+  const measure = useCallback(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const size = Math.min(1, el.clientWidth / el.scrollWidth);
+    const max = el.scrollWidth - el.clientWidth;
+    setBar({ size, offset: max > 0 ? (el.scrollLeft / max) * (1 - size) : 0 });
+  }, []);
+
+  useEffect(() => {
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (wrapRef.current) observer.observe(wrapRef.current);
+    return () => observer.disconnect();
+  }, [measure]);
+
+  const scrollTo = (ratio: number) => {
+    const el = wrapRef.current;
+    if (el) el.scrollLeft = ratio * (el.scrollWidth - el.clientWidth);
+  };
+
+  const onThumbDown = (event: PointerEvent<HTMLDivElement>) => {
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      scrollLeft: wrapRef.current?.scrollLeft ?? 0,
+    };
+  };
+
+  const onThumbMove = (event: PointerEvent<HTMLDivElement>) => {
+    const el = wrapRef.current;
+    const d = drag.current;
+    if (!el || !d || d.id !== event.pointerId) return;
+    const track = el.clientWidth * (1 - bar.size);
+    if (track <= 0) return;
+    const max = el.scrollWidth - el.clientWidth;
+    el.scrollLeft = d.scrollLeft + ((event.clientX - d.x) / track) * max;
+  };
+
+  const scrollable = bar.size < 1;
+
+  return (
+    <>
+      <div
+        ref={wrapRef}
+        className="size-guide__table-wrap"
+        onScroll={measure}
+        tabIndex={0}
+        role="region"
+        aria-label={label}
+      >
+        {children}
+      </div>
+      {scrollable ? (
+        <div className="size-guide__scroll">
+          <div
+            className="size-guide__track"
+            aria-hidden="true"
+            onPointerDown={(event) => {
+              const rect = event.currentTarget.getBoundingClientRect();
+              scrollTo((event.clientX - rect.left) / rect.width);
+            }}
+          >
+            <div
+              className="size-guide__thumb"
+              style={{ width: `${bar.size * 100}%`, left: `${bar.offset * 100}%` }}
+              onPointerDown={onThumbDown}
+              onPointerMove={onThumbMove}
+              onPointerUp={() => (drag.current = null)}
+              onPointerCancel={() => (drag.current = null)}
+            />
+          </div>
+          <span className="size-guide__scroll-hint" aria-hidden="true">
+            SCROLL <span>→</span>
+          </span>
+        </div>
+      ) : null}
+    </>
+  );
+}
 
 // Size guide panel (size chart + how to measure), shown over the product viewer.
 export default function SizeGuidePanel({
@@ -16,6 +177,12 @@ export default function SizeGuidePanel({
 }) {
   const [tab, setTab] = useState<Tab>("chart");
   const [unit, setUnit] = useState<Unit>("cm");
+  const [expanded, setExpanded] = useState(false);
+  const expandCloseRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (expanded) expandCloseRef.current?.focus();
+  }, [expanded]);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -33,7 +200,8 @@ export default function SizeGuidePanel({
         if (event.key === "Escape") {
           event.preventDefault();
           event.stopPropagation();
-          onClose();
+          if (expanded) setExpanded(false);
+          else onClose();
         }
       }}
     >
@@ -94,34 +262,17 @@ export default function SizeGuidePanel({
 
         {tab === "chart" ? (
           <>
-            <div className="size-guide__table-wrap">
-              <table className="size-guide__table">
-                <thead>
-                  <tr>
-                    <th scope="col">SIZE</th>
-                    {guide.measures.map((measure) => (
-                      <th key={measure.key} scope="col">
-                        {measure.label.toUpperCase()}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {guide.sizes.map((row) => (
-                    <tr key={row.size}>
-                      <th scope="row">{row.size}</th>
-                      {guide.measures.map((measure) => (
-                        <td key={measure.key}>
-                          {row.values[measure.key] === undefined
-                            ? "—"
-                            : formatMeasure(row.values[measure.key]!, unit)}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ScrollTable label={`${guide.name} size chart`}>
+              <ChartTable guide={guide} unit={unit} />
+            </ScrollTable>
+            <button
+              type="button"
+              className="size-guide__expand"
+              aria-haspopup="dialog"
+              onClick={() => setExpanded(true)}
+            >
+              <span aria-hidden="true">⤢</span> VIEW FULL CHART
+            </button>
             <p className="size-guide__note">
               Garment measurements in {unit === "cm" ? "centimetres" : "inches"}, taken laid flat.
               Compare with a piece you already own.
@@ -138,6 +289,53 @@ export default function SizeGuidePanel({
           </dl>
         )}
       </div>
+      {expanded ? (
+        <div
+          className="size-guide__full"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="size-guide-full-title"
+        >
+          <div className="size-guide__head">
+            <button
+              ref={expandCloseRef}
+              type="button"
+              className="size-guide__back"
+              onClick={() => setExpanded(false)}
+            >
+              <span aria-hidden="true">←</span> BACK
+            </button>
+            <h2 id="size-guide-full-title">FULL SIZE CHART</h2>
+          </div>
+          <div className="size-guide__body">
+            <div className="size-guide__bar">
+              <span>{guide.name.toUpperCase()}</span>
+              <div className="size-guide__units" role="group" aria-label="Units">
+                {(["cm", "in"] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={unit === option}
+                    onClick={() => setUnit(option)}
+                  >
+                    {option.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {/* Wide screens get the usual layout; phones get it turned on its side to fit. */}
+            <div className="size-guide__full-wide">
+              <ChartTable guide={guide} unit={unit} />
+            </div>
+            <div className="size-guide__full-narrow">
+              <ChartTable guide={guide} unit={unit} transposed />
+            </div>
+            <p className="size-guide__note">
+              Garment measurements in {unit === "cm" ? "centimetres" : "inches"}, taken laid flat.
+            </p>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
