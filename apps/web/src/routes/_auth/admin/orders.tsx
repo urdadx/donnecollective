@@ -221,9 +221,11 @@ function OrderDetail({ order }: { order: Order }) {
                   <span className="flex flex-col">
                     <span>{order.deliveryAddressLine1}</span>
                     {order.deliveryAddressLine2 ? <span>{order.deliveryAddressLine2}</span> : null}
-                    <span>
-                      {[order.deliveryCity, order.deliveryRegion].filter(Boolean).join(", ")}
-                    </span>
+                    {order.deliveryCity || order.deliveryRegion ? (
+                      <span>
+                        {[order.deliveryCity, order.deliveryRegion].filter(Boolean).join(", ")}
+                      </span>
+                    ) : null}
                     {order.deliveryPostalCode ? <span>{order.deliveryPostalCode}</span> : null}
                     <span>{order.deliveryCountry}</span>
                   </span>

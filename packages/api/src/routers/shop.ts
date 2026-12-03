@@ -80,12 +80,7 @@ const cartInput = z.object({
   }),
   delivery: z.object({
     addressLine1: z.string().trim().min(1, "Enter your street address").max(200),
-    addressLine2: z.string().trim().max(200).default(""),
-    city: z.string().trim().min(1, "Enter your town or city").max(100),
-    region: z.string().trim().min(1, "Enter your region or state").max(100),
-    postalCode: z.string().trim().max(20).default(""),
     country: z.string().trim().min(1, "Enter your country").max(80),
-    notes: z.string().trim().max(500).default(""),
   }),
 });
 
@@ -189,12 +184,7 @@ export const checkoutRouter = router({
         customerEmail: input.customer.email,
         customerPhone: input.customer.phone,
         deliveryAddressLine1: input.delivery.addressLine1,
-        deliveryAddressLine2: input.delivery.addressLine2 || null,
-        deliveryCity: input.delivery.city,
-        deliveryRegion: input.delivery.region,
-        deliveryPostalCode: input.delivery.postalCode || null,
         deliveryCountry: input.delivery.country,
-        deliveryNotes: input.delivery.notes || null,
         amountMinor,
         currency,
         status: "pending",

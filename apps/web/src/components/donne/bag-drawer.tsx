@@ -101,12 +101,7 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
         customer: { name: field("name"), email: field("email"), phone: field("phone") },
         delivery: {
           addressLine1: field("addressLine1"),
-          addressLine2: field("addressLine2"),
-          city: field("city"),
-          region: field("region"),
-          postalCode: field("postalCode"),
           country: field("country"),
-          notes: field("notes"),
         },
       },
       {
@@ -331,73 +326,14 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
               />
             </div>
             <div className="bag__field">
-              <label htmlFor="checkout-address2">
-                Apartment, suite, landmark <span>(optional)</span>
-              </label>
+              <label htmlFor="checkout-country">Country</label>
               <input
-                id="checkout-address2"
-                name="addressLine2"
-                autoComplete="address-line2"
-                maxLength={200}
-              />
-            </div>
-            <div className="bag__row">
-              <div className="bag__field">
-                <label htmlFor="checkout-city">Town / city</label>
-                <input
-                  id="checkout-city"
-                  name="city"
-                  autoComplete="address-level2"
-                  required
-                  maxLength={100}
-                />
-              </div>
-              <div className="bag__field">
-                <label htmlFor="checkout-region">Region / state</label>
-                <input
-                  id="checkout-region"
-                  name="region"
-                  autoComplete="address-level1"
-                  required
-                  maxLength={100}
-                />
-              </div>
-            </div>
-            <div className="bag__row">
-              <div className="bag__field">
-                <label htmlFor="checkout-postal">
-                  Postal / digital address <span>(optional)</span>
-                </label>
-                <input
-                  id="checkout-postal"
-                  name="postalCode"
-                  autoComplete="postal-code"
-                  placeholder="e.g. GA-123-4567"
-                  maxLength={20}
-                />
-              </div>
-              <div className="bag__field">
-                <label htmlFor="checkout-country">Country</label>
-                <input
-                  id="checkout-country"
-                  name="country"
-                  autoComplete="country-name"
-                  defaultValue="Ghana"
-                  required
-                  maxLength={80}
-                />
-              </div>
-            </div>
-            <div className="bag__field">
-              <label htmlFor="checkout-notes">
-                Delivery notes <span>(optional)</span>
-              </label>
-              <textarea
-                id="checkout-notes"
-                name="notes"
-                rows={2}
-                maxLength={500}
-                placeholder="Gate code, best time to deliver…"
+                id="checkout-country"
+                name="country"
+                autoComplete="country-name"
+                defaultValue="Ghana"
+                required
+                maxLength={80}
               />
             </div>
             <div className="bag__foot">
