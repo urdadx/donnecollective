@@ -523,6 +523,15 @@ body:has(.donne .newsletter[open]) {
   }
 }
 
+/* Checkout on phones: the total and PAY button follow the form instead of staying pinned, so the
+   on-screen keyboard never hides the field being typed in. */
+@media (max-width: 700px) {
+  .donne .bag__form .bag__foot {
+    position: static;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+}
+
 @keyframes newsletter-sheet-in {
   from {
     transform: translateY(100%);

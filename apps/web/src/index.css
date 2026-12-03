@@ -1,1 +1,11 @@
 @import "@robert-collection/ui/globals.css";
+
+/* iPhone/iPad Safari zooms the page into any form field whose text is under 16px. Keep every
+   field at 16px or more on phones and touch tablets so tapping one never zooms. */
+@media (max-width: 700px), (pointer: coarse) and (max-width: 1366px) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em) !important;
+  }
+}
