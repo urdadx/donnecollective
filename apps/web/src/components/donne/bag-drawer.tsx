@@ -1,9 +1,10 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Minus, Plus, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { MAX_LINE_QUANTITY, cart, cartLineKey, parseSizes, useCart } from "@/lib/cart";
 import { formatPrice, imageUrl } from "@/lib/shop";
+import { useSwipeToClose } from "@/lib/use-swipe-to-close";
 import { trpc } from "@/utils/trpc";
 
 type Step = "bag" | "details";
@@ -56,6 +57,9 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
   const paymentsOff = config.data && config.data.provider === null;
   const canCheckout =
     available.length > 0 && !hasUnavailable && !missingSize && !missingColor && !mixedCurrencies && !paymentsOff;
+
+  // Swipe right to close, as the drawer slid in from the right.
+  useSwipeToClose(panelRef, { direction: "right", enabled: open, onClose });
 
   useEffect(() => {
     if (!open) return;
@@ -131,7 +135,7 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
         <div className="bag__head">
           <h2 id="bag-title">{step === "bag" ? `CART (${count})` : "YOUR DETAILS"}</h2>
           <button className="bag__close" type="button" onClick={onClose}>
-            CLOSE <span aria-hidden="true">×</span>
+            CLOSE <X className="donne-icon" aria-hidden="true" />
           </button>
         </div>
 
@@ -217,7 +221,7 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
                               aria-label="Decrease quantity"
                               onClick={() => cart.setQuantity(line, line.quantity - 1)}
                             >
-                              −
+                              <Minus className="donne-icon" aria-hidden="true" />
                             </button>
                             <span aria-live="polite">{line.quantity}</span>
                             <button
@@ -226,7 +230,7 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
                               disabled={line.quantity >= MAX_LINE_QUANTITY || line.unavailable}
                               onClick={() => cart.setQuantity(line, line.quantity + 1)}
                             >
-                              +
+                              <Plus className="donne-icon" aria-hidden="true" />
                             </button>
                           </div>
                           <button
@@ -274,7 +278,7 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
                   disabled={!canCheckout}
                   onClick={() => setStep("details")}
                 >
-                  CHECKOUT <span aria-hidden="true">→</span>
+                  CHECKOUT <ArrowRight className="donne-icon" aria-hidden="true" />
                 </button>
               </div>
             ) : null}
@@ -282,7 +286,7 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
         ) : (
           <form className="bag__form" onSubmit={onSubmit} noValidate>
             <button type="button" className="bag__back" onClick={() => setStep("bag")}>
-              ← BACK TO CART
+              <ArrowLeft className="donne-icon" aria-hidden="true" /> BACK TO CART
             </button>
             <p className="bag__section">CONTACT</p>
             <div className="bag__field">
@@ -358,7 +362,7 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
                 disabled={start.isPending || !canCheckout}
               >
                 {start.isPending ? "STARTING PAYMENT…" : `PAY ${formatPrice(total, currency)}`}{" "}
-                <span aria-hidden="true">→</span>
+                <ArrowRight className="donne-icon" aria-hidden="true" />
               </button>
               <p className="bag__error" role="alert">
                 {error}

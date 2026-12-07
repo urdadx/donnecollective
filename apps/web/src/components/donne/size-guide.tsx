@@ -1,9 +1,9 @@
+import { ArrowLeft, Maximize2 } from "lucide-react";
 import {
   useCallback,
   useEffect,
   useRef,
   useState,
-  type HTMLAttributes,
   type PointerEvent,
   type ReactNode,
 } from "react";
@@ -141,7 +141,7 @@ function ScrollTable({ children, label }: { children: ReactNode; label: string }
         {children}
       </div>
       {scrollable ? (
-        <div className="size-guide__scroll">
+        <div className="size-guide__scroll" data-no-swipe>
           <div
             className="size-guide__track"
             aria-hidden="true"
@@ -172,12 +172,9 @@ function ScrollTable({ children, label }: { children: ReactNode; label: string }
 export default function SizeGuidePanel({
   guide,
   onClose,
-  swipeHandlers,
 }: {
   guide: SizeGuide;
   onClose: () => void;
-  // Pointer handlers for swiping the phone sheet closed from the guide's header.
-  swipeHandlers?: HTMLAttributes<HTMLDivElement>;
 }) {
   const [tab, setTab] = useState<Tab>("chart");
   const [unit, setUnit] = useState<Unit>("cm");
@@ -209,9 +206,9 @@ export default function SizeGuidePanel({
         }
       }}
     >
-      <div className="size-guide__head" {...swipeHandlers}>
+      <div className="size-guide__head" data-swipe-handle>
         <button ref={closeRef} type="button" className="size-guide__back" onClick={onClose}>
-          <span aria-hidden="true">←</span> BACK
+          <ArrowLeft className="donne-icon" aria-hidden="true" /> BACK
           <span className="sr-only"> to product</span>
         </button>
         <h2 id="size-guide-title">SIZE GUIDE</h2>
@@ -275,7 +272,7 @@ export default function SizeGuidePanel({
               aria-haspopup="dialog"
               onClick={() => setExpanded(true)}
             >
-              <span aria-hidden="true">⤢</span> VIEW FULL CHART
+              <Maximize2 className="donne-icon" aria-hidden="true" /> VIEW FULL CHART
             </button>
             <p className="size-guide__note">
               Garment measurements in {unit === "cm" ? "centimetres" : "inches"}, taken laid flat.
@@ -300,14 +297,14 @@ export default function SizeGuidePanel({
           aria-modal="true"
           aria-labelledby="size-guide-full-title"
         >
-          <div className="size-guide__head" {...swipeHandlers}>
+          <div className="size-guide__head" data-swipe-handle>
             <button
               ref={expandCloseRef}
               type="button"
               className="size-guide__back"
               onClick={() => setExpanded(false)}
             >
-              <span aria-hidden="true">←</span> BACK
+              <ArrowLeft className="donne-icon" aria-hidden="true" /> BACK
             </button>
             <h2 id="size-guide-full-title">FULL SIZE CHART</h2>
           </div>

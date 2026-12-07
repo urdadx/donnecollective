@@ -1,7 +1,9 @@
+import { ArrowRight, ArrowUp, X } from "lucide-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { addProductToCart, useCart, type StoreProduct } from "@/lib/cart";
+import { useSwipeToClose } from "@/lib/use-swipe-to-close";
 import { BRAND, BRAND_SHORT, HERO_IMAGE, SOCIAL_LINKS, formatPrice, imageUrl } from "@/lib/shop";
 import { trpc } from "@/utils/trpc";
 
@@ -76,6 +78,9 @@ function MobileMenu({
   onOpenBag: () => void;
 }) {
   const bagCount = useCart().reduce((sum, line) => sum + line.quantity, 0);
+  const menuRef = useRef<HTMLDivElement>(null);
+  // The menu drops down from the top, so a swipe up puts it away.
+  useSwipeToClose(menuRef, { direction: "up", enabled: open, onClose });
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
@@ -88,9 +93,14 @@ function MobileMenu({
   }, [open, onClose]);
 
   return (
-    <div className={`mobile-menu${open ? " is-open" : ""}`} id="mobile-menu" aria-hidden={!open}>
+    <div
+      ref={menuRef}
+      className={`mobile-menu${open ? " is-open" : ""}`}
+      id="mobile-menu"
+      aria-hidden={!open}
+    >
       <button className="mobile-menu__close" type="button" aria-label="Close menu" onClick={onClose}>
-        CLOSE <span>×</span>
+        CLOSE <X className="donne-icon" aria-hidden="true" />
       </button>
       <nav aria-label="Mobile navigation">
         {NAV_LINKS.map((link) => (
@@ -174,7 +184,7 @@ function ProductCard({ product, onOpen }: { product: StoreProduct; onOpen: () =>
         )}
         {alt ? <img className="product__alt" src={alt} alt="" loading="lazy" /> : null}
         <span className="product__peek" aria-hidden="true">
-          VIEW <span>→</span>
+          VIEW <ArrowRight className="donne-icon" aria-hidden="true" />
         </span>
       </button>
       <div className="product__meta">
@@ -309,7 +319,7 @@ function Contact() {
         <input className="contact__trap" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
         <div className="contact__submit">
           <button type="submit" disabled={submit.isPending}>
-            {submit.isPending ? "SENDING…" : "SEND"} <span aria-hidden="true">→</span>
+            {submit.isPending ? "SENDING…" : "SEND"} <ArrowRight className="donne-icon" aria-hidden="true" />
           </button>
           <p className="contact__status" role="status">
             {status}
@@ -364,7 +374,9 @@ function SiteFooter() {
         <span>
           © {new Date().getFullYear()} {BRAND}
         </span>
-        <a href="#top">BACK TO TOP ↑</a>
+        <a href="#top">
+          BACK TO TOP <ArrowUp className="donne-icon" aria-hidden="true" />
+        </a>
       </div>
     </footer>
   );

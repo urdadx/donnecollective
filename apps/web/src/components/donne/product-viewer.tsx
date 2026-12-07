@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -11,6 +12,8 @@ import {
 import { parseSizes, type StoreProduct } from "@/lib/cart";
 import { DEFAULT_CARE, DEFAULT_FIT, formatPrice, imageUrl } from "@/lib/shop";
 import { sizeGuideFor } from "@/lib/size-guides";
+
+import { useSwipeToClose } from "@/lib/use-swipe-to-close";
 
 import SizeGuidePanel from "./size-guide";
 import "./product-viewer.css";
@@ -32,10 +35,8 @@ const RESET: View = { scale: 1, x: 0, y: 0 };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-// On phones the viewer is a bottom sheet that can be swiped down from its top bar to close.
+// On phones the viewer is a bottom sheet that can be swiped down to close.
 const SHEET_QUERY = "(max-width: 700px)";
-const SWIPE_CLOSE_DISTANCE = 110;
-const SWIPE_CLOSE_VELOCITY = 0.6; // px per ms
 // A sideways swipe on the photo this long moves to the next / previous photo.
 const SWIPE_PHOTO_DISTANCE = 50;
 
@@ -63,16 +64,6 @@ export default function ProductViewer({
   // Where a one-finger drag on the photo started, to tell a swipe between photos.
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const innerRef = useRef<HTMLDivElement>(null);
-  // How far the sheet is dragged down, and whether a finger is on it right now.
-  const [sheetOffset, setSheetOffset] = useState(0);
-  const [sheetDragging, setSheetDragging] = useState(false);
-  const sheetDrag = useRef<{
-    id: number;
-    startY: number;
-    lastY: number;
-    lastTime: number;
-    velocity: number;
-  } | null>(null);
   const guideButtonRef = useRef<HTMLButtonElement>(null);
   const closeGuide = () => {
     setGuideOpen(false);
@@ -85,8 +76,6 @@ export default function ProductViewer({
     if (!dialog) return;
     if (product && !dialog.open) {
       setView(RESET);
-      setSheetOffset(0);
-      setSheetDragging(false);
       setGuideOpen(false);
       // Start on the first colour, like a product page.
       setColorName(product.colors?.[0]?.name ?? null);
@@ -206,55 +195,14 @@ export default function ProductViewer({
     return () => stage.removeEventListener("wheel", prevent);
   }, [product]);
 
-  const onBarPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    // Swiping applies to the phone sheet only, and never starts on a button (Close).
-    if (!window.matchMedia(SHEET_QUERY).matches) return;
-    if ((event.target as Element).closest("button")) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    const now = performance.now();
-    sheetDrag.current = {
-      id: event.pointerId,
-      startY: event.clientY,
-      lastY: event.clientY,
-      lastTime: now,
-      velocity: 0,
-    };
-    setSheetDragging(true);
-  };
-
-  const onBarPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    const drag = sheetDrag.current;
-    if (!drag || drag.id !== event.pointerId) return;
-    const now = performance.now();
-    drag.velocity = (event.clientY - drag.lastY) / Math.max(1, now - drag.lastTime);
-    drag.lastY = event.clientY;
-    drag.lastTime = now;
-    // Only downward; pulling up stays put.
-    setSheetOffset(Math.max(0, event.clientY - drag.startY));
-  };
-
-  const onBarPointerEnd = (event: PointerEvent<HTMLDivElement>) => {
-    const drag = sheetDrag.current;
-    if (!drag || drag.id !== event.pointerId) return;
-    sheetDrag.current = null;
-    setSheetDragging(false);
-    const distance = Math.max(0, event.clientY - drag.startY);
-    if (distance > SWIPE_CLOSE_DISTANCE || drag.velocity > SWIPE_CLOSE_VELOCITY) {
-      // Slide the rest of the way down, then close.
-      setSheetOffset(window.innerHeight);
-      window.setTimeout(() => dialogRef.current?.close(), 200);
-    } else {
-      setSheetOffset(0);
-    }
-  };
-
-  // The same swipe-down-to-close works from the top bar and from the size guide's header.
-  const sheetSwipe = {
-    onPointerDown: onBarPointerDown,
-    onPointerMove: onBarPointerMove,
-    onPointerUp: onBarPointerEnd,
-    onPointerCancel: onBarPointerEnd,
-  };
+  // On phones the sheet closes with a swipe down: from the grab bar or the size guide's header at
+  // any time, or from anywhere once its content is scrolled to the top.
+  useSwipeToClose(dialogRef, {
+    direction: "down",
+    enabled: product !== null,
+    media: SHEET_QUERY,
+    onClose: () => dialogRef.current?.close(),
+  });
 
   const colors = product?.colors ?? [];
   const color = colors.find((c) => c.name === colorName) ?? colors[0] ?? null;
@@ -283,8 +231,7 @@ export default function ProductViewer({
   return (
     <dialog
       ref={dialogRef}
-      className={`viewer${sheetDragging ? " is-sheet-dragging" : ""}`}
-      style={sheetOffset ? { transform: `translateY(${sheetOffset}px)` } : undefined}
+      className="viewer"
       aria-labelledby="viewer-title"
       onClose={onClose}
       onCancel={(event) => {
@@ -301,14 +248,14 @@ export default function ProductViewer({
     >
       {product ? (
         <div className="viewer__inner" ref={innerRef}>
-          <div className="viewer__bar" {...sheetSwipe}>
+          <div className="viewer__bar" data-swipe-handle>
             <button
               className="viewer__close"
               type="button"
               aria-label="Close"
               onClick={() => dialogRef.current?.close()}
             >
-              <span aria-hidden="true">×</span>
+              <X className="donne-icon" aria-hidden="true" />
             </button>
           </div>
 
@@ -343,7 +290,7 @@ export default function ProductViewer({
                     aria-label="Previous photo"
                     onClick={() => showPhoto(current - 1)}
                   >
-                    ←
+                    <ArrowLeft className="donne-icon" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
@@ -351,7 +298,7 @@ export default function ProductViewer({
                     aria-label="Next photo"
                     onClick={() => showPhoto(current + 1)}
                   >
-                    →
+                    <ArrowRight className="donne-icon" aria-hidden="true" />
                   </button>
                   <span className="viewer__count" aria-hidden="true">
                     {current + 1} / {photos.length}
@@ -448,7 +395,7 @@ export default function ProductViewer({
                     <strong>SIZE GUIDE</strong>
                     <small>Measurements and how to measure</small>
                   </span>
-                  <span aria-hidden="true">→</span>
+                  <ArrowRight className="donne-icon" aria-hidden="true" />
                 </button>
               ) : null}
 
@@ -493,12 +440,12 @@ export default function ProductViewer({
                 disabled={needsSize}
                 onClick={() => onAddToCart(product, color?.name ?? null, size)}
               >
-                {needsSize ? "SELECT A SIZE" : "ADD TO CART"} <span aria-hidden="true">→</span>
+                {needsSize ? "SELECT A SIZE" : "ADD TO CART"} <ArrowRight className="donne-icon" aria-hidden="true" />
               </button>
             </div>
           </div>
           {guideOpen && guide ? (
-            <SizeGuidePanel guide={guide} onClose={closeGuide} swipeHandlers={sheetSwipe} />
+            <SizeGuidePanel guide={guide} onClose={closeGuide} />
           ) : null}
         </div>
       ) : null}

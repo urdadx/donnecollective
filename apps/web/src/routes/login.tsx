@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@robert-collection/ui/components/button";
 import { Input } from "@robert-collection/ui/components/input";
 import { Label } from "@robert-collection/ui/components/label";
@@ -66,7 +67,7 @@ function LoginPage() {
             DONNÉ
           </Link>
           <Link to="/" className="donne-login__back">
-            ← BACK TO SHOP
+            <ArrowLeft className="donne-icon" aria-hidden="true" /> BACK TO SHOP
           </Link>
         </div>
         <div className="donne-login__form">

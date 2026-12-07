@@ -9,3 +9,21 @@
     font-size: max(16px, 1em) !important;
   }
 }
+
+/* Line icons inside buttons and links: sized to the text and centred with it. Components that
+   lay out their own icon (grid / flex rules) keep theirs; :where() keeps this rule's weight at
+   zero. */
+.donne-icon {
+  display: block;
+  flex-shrink: 0;
+  width: 1.2em;
+  height: 1.2em;
+  stroke-width: 1.5;
+}
+
+:where(button, a):has(> .donne-icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+}

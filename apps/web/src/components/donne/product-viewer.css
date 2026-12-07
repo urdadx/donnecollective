@@ -464,9 +464,6 @@ body:has(.donne .viewer[open]) {
     border-top: 1px solid var(--line);
     transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .donne .viewer.is-sheet-dragging {
-    transition: none;
-  }
   .donne .viewer[open] {
     animation: viewer-sheet-in 0.4s cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -498,9 +495,6 @@ body:has(.donne .viewer[open]) {
     background: var(--paper);
     touch-action: none;
     cursor: grab;
-  }
-  .donne .viewer.is-sheet-dragging .viewer__bar {
-    cursor: grabbing;
   }
   .donne .viewer__close {
     display: none;

@@ -482,6 +482,21 @@ body:has(.donne .newsletter[open]) {
     width: 100%;
     margin: auto 0 0;
   }
+  /* Grab bar: the card swipes down to close. */
+  .donne .newsletter::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    z-index: 3;
+    width: 40px;
+    height: 4px;
+    margin-left: -20px;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.85);
+    box-shadow: 0 0 6px rgb(0 0 0 / 0.25);
+    pointer-events: none;
+  }
   .donne .newsletter[open] {
     animation: newsletter-sheet-in 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   }

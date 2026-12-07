@@ -1,7 +1,9 @@
+import { ArrowRight, X } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { BRAND_SHORT, HERO_IMAGE } from "@/lib/shop";
+import { useSwipeToClose } from "@/lib/use-swipe-to-close";
 import { trpc } from "@/utils/trpc";
 
 const STORAGE_KEY = "donne.newsletter.v1";
@@ -44,6 +46,14 @@ export default function NewsletterPopup({ paused }: { paused: boolean }) {
   const [joined, setJoined] = useState(false);
   const [error, setError] = useState("");
   const shown = useRef(false);
+  const [open, setOpen] = useState(false);
+  // On phones the pop-up is a bottom card: swipe it down to close.
+  useSwipeToClose(dialogRef, {
+    direction: "down",
+    enabled: open,
+    media: "(max-width: 700px)",
+    onClose: () => dialogRef.current?.close(),
+  });
   const subscribe = useMutation(trpc.newsletter.subscribe.mutationOptions());
 
   useEffect(() => {
@@ -67,11 +77,13 @@ export default function NewsletterPopup({ paused }: { paused: boolean }) {
     const timer = window.setTimeout(() => {
       shown.current = true;
       dialog.showModal();
+      setOpen(true);
     }, 600);
     return () => window.clearTimeout(timer);
   }, [due, paused]);
 
   const onClose = () => {
+    setOpen(false);
     if (!joined) writeStored({ state: "dismissed", at: Date.now() });
   };
 
@@ -117,7 +129,7 @@ export default function NewsletterPopup({ paused }: { paused: boolean }) {
             aria-label="Close"
             onClick={() => dialogRef.current?.close()}
           >
-            ×
+            <X className="donne-icon" aria-hidden="true" />
           </button>
           {joined ? (
             <div className="newsletter__done" role="status">
@@ -128,7 +140,7 @@ export default function NewsletterPopup({ paused }: { paused: boolean }) {
                 className="newsletter__submit"
                 onClick={() => dialogRef.current?.close()}
               >
-                KEEP SHOPPING <span aria-hidden="true">→</span>
+                KEEP SHOPPING <ArrowRight className="donne-icon" aria-hidden="true" />
               </button>
             </div>
           ) : (
@@ -159,7 +171,7 @@ export default function NewsletterPopup({ paused }: { paused: boolean }) {
                   aria-hidden="true"
                 />
                 <button type="submit" className="newsletter__submit" disabled={subscribe.isPending}>
-                  {subscribe.isPending ? "JOINING…" : "JOIN THE LIST"} <span aria-hidden="true">→</span>
+                  {subscribe.isPending ? "JOINING…" : "JOIN THE LIST"} <ArrowRight className="donne-icon" aria-hidden="true" />
                 </button>
                 <p className="newsletter__error" role="alert">
                   {error}
