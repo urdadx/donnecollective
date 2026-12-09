@@ -180,7 +180,8 @@ function Hero() {
 }
 
 // Cards are one per row on phones, two on tablets and three on wider screens.
-const CARD_WIDTHS = [400, 600, 900, 1200];
+// Capped at 900px: sharper than that is invisible on a card, even on 3x phone screens.
+const CARD_WIDTHS = [400, 600, 900];
 const CARD_SIZES = "(max-width: 700px) 100vw, (max-width: 1000px) 50vw, 33vw";
 
 function ProductCard({ product, onOpen }: { product: StoreProduct; onOpen: () => void }) {

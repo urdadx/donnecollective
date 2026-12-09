@@ -18,6 +18,7 @@ export async function createContext({ context }: CreateContextOptions): Promise<
     payments: getPaymentProvider(context.env, storefrontUrl(context.env.CORS_ORIGIN)),
     storefrontUrl: storefrontUrl(context.env.CORS_ORIGIN),
     shopEmail: context.env.SHOP_EMAIL?.trim() || null,
+    waitUntil: (promise) => context.executionCtx.waitUntil(promise),
   };
 }
 

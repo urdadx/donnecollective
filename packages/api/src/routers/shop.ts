@@ -26,49 +26,50 @@ export const productsRouter = router({
   // stock carry their counts (already net of checkouts in progress) so sold-out sizes and colours
   // can be shown; for the others `stock` is empty and nothing is ever sold out.
   list: publicProcedure.query(async ({ ctx }) => {
-    // Give back stock from abandoned checkouts first, so a quiet shop never shows a piece as sold
-    // out because of a checkout nobody finished. Usually a single cheap query that finds nothing.
-    await releaseExpiredCheckouts(ctx.db).catch((error) => console.error(error));
+    // Give back stock from abandoned checkouts, so a quiet shop never shows a piece as sold out
+    // because of a checkout nobody finished. Done after the response is sent, so it doesn't slow
+    // the page down; the next visitor sees the freed stock.
+    ctx.waitUntil(releaseExpiredCheckouts(ctx.db).catch((error) => console.error(error)));
 
-    const products = await ctx.db
-      .select({
-        id: product.id,
-        name: product.name,
-        description: product.description,
-        priceMinor: product.priceMinor,
-        currency: product.currency,
-        image: product.image,
-        sizes: product.sizes,
-        colors: product.colors,
-        images: product.images,
-        fabric: product.fabric,
-        weight: product.weight,
-        fit: product.fit,
-        care: product.care,
-        trackStock: product.trackStock,
-      })
-      .from(product)
-      .where(eq(product.status, "published"))
-      .orderBy(asc(product.sortOrder), desc(product.createdAt));
+    // Products and stock are read at the same time (the inventory table is small).
+    const [products, rows] = await Promise.all([
+      ctx.db
+        .select({
+          id: product.id,
+          name: product.name,
+          description: product.description,
+          priceMinor: product.priceMinor,
+          currency: product.currency,
+          image: product.image,
+          sizes: product.sizes,
+          colors: product.colors,
+          images: product.images,
+          fabric: product.fabric,
+          weight: product.weight,
+          fit: product.fit,
+          care: product.care,
+          trackStock: product.trackStock,
+        })
+        .from(product)
+        .where(eq(product.status, "published"))
+        .orderBy(asc(product.sortOrder), desc(product.createdAt)),
+      ctx.db
+        .select({
+          productId: inventory.productId,
+          color: inventory.color,
+          size: inventory.size,
+          quantity: inventory.quantity,
+        })
+        .from(inventory),
+    ]);
 
-    const tracked = products.filter((p) => p.trackStock).map((p) => p.id);
-    const rows =
-      tracked.length > 0
-        ? await ctx.db
-            .select({
-              productId: inventory.productId,
-              color: inventory.color,
-              size: inventory.size,
-              quantity: inventory.quantity,
-            })
-            .from(inventory)
-            .where(inArray(inventory.productId, tracked))
-        : [];
     return products.map((p) => ({
       ...p,
-      stock: rows
-        .filter((row) => row.productId === p.id)
-        .map(({ color, size, quantity }) => ({ color, size, quantity })),
+      stock: p.trackStock
+        ? rows
+            .filter((row) => row.productId === p.id)
+            .map(({ color, size, quantity }) => ({ color, size, quantity }))
+        : [],
     }));
   }),
 });

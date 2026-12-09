@@ -15,4 +15,6 @@ export type Context = {
   // Paystack requires an email on every payment. When a shopper leaves theirs blank, the receipt
   // goes to this shop address instead (SHOP_EMAIL).
   shopEmail: string | null;
+  // Runs work after the response has been sent (the Worker's waitUntil).
+  waitUntil: (promise: Promise<unknown>) => void;
 };
