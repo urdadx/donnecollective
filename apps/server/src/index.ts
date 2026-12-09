@@ -151,8 +151,8 @@ app.get("/", (c) => {
 
 export default {
   fetch: app.fetch,
-  // Cron trigger (wrangler.jsonc): puts stock from checkouts abandoned for over 30 minutes back
-  // on sale, even when nobody is checking out to trigger the same clean-up.
+  // Cron trigger (optional, see wrangler.jsonc): puts stock from checkouts abandoned for over
+  // 30 minutes back on sale, on top of the sweep that runs when products are listed.
   async scheduled(_controller: unknown, env: Bindings) {
     const released = await releaseExpiredCheckouts(createDb(env.DB));
     if (released > 0) console.log(`Released stock from ${released} abandoned checkout(s).`);

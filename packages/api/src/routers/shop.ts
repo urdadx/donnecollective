@@ -26,6 +26,10 @@ export const productsRouter = router({
   // stock carry their counts (already net of checkouts in progress) so sold-out sizes and colours
   // can be shown; for the others `stock` is empty and nothing is ever sold out.
   list: publicProcedure.query(async ({ ctx }) => {
+    // Give back stock from abandoned checkouts first, so a quiet shop never shows a piece as sold
+    // out because of a checkout nobody finished. Usually a single cheap query that finds nothing.
+    await releaseExpiredCheckouts(ctx.db).catch((error) => console.error(error));
+
     const products = await ctx.db
       .select({
         id: product.id,
