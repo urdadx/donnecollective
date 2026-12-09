@@ -5,15 +5,25 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { addProductToCart, useCart, type StoreProduct } from "@/lib/cart";
 import { isColorSoldOut, isProductSoldOut } from "@/lib/stock";
 import { useSwipeToClose } from "@/lib/use-swipe-to-close";
-import { BRAND, BRAND_SHORT, HERO_IMAGE, SOCIAL_LINKS, formatPrice, imageUrl } from "@/lib/shop";
+import {
+  BRAND,
+  BRAND_SHORT,
+  HERO_IMAGE,
+  SOCIAL_LINKS,
+  formatPrice,
+  imageUrl,
+  responsiveImage,
+} from "@/lib/shop";
 import { trpc } from "@/utils/trpc";
 
 import BagDrawer from "./bag-drawer";
+import { Photo } from "./photo";
 import NewsletterPopup from "./newsletter-popup";
 import ProductViewer from "./product-viewer";
 import { SocialIcon } from "./social-icons";
 import "./donne.css";
 import "./stock.css";
+import "./photo.css";
 import "./donne-extras.css";
 
 
@@ -150,7 +160,11 @@ const HERO_DESCRIPTION =
 function Hero() {
   return (
     <section className="hero" id="top" aria-labelledby="hero-title">
-      <img src={HERO_IMAGE} alt={`${BRAND} campaign look`} fetchPriority="high" />
+      <img
+        {...responsiveImage(HERO_IMAGE, [800, 1200, 1600, 2000], "100vw")}
+        alt={`${BRAND} campaign look`}
+        fetchPriority="high"
+      />
       <div className="hero__wash" />
       <div className="hero__copy">
         <h1 id="hero-title" className="hero__eyebrow">
@@ -165,10 +179,15 @@ function Hero() {
   );
 }
 
+// Cards are one per row on phones, two on tablets and three on wider screens.
+const CARD_WIDTHS = [400, 600, 900, 1200];
+const CARD_SIZES = "(max-width: 700px) 100vw, (max-width: 1000px) 50vw, 33vw";
+
 function ProductCard({ product, onOpen }: { product: StoreProduct; onOpen: () => void }) {
   const src = imageUrl(product.image);
   // A second photo, when there is one, slides in on hover.
-  const alt = imageUrl(product.images?.[0] ?? product.colors?.[1]?.image);
+  const altImage = product.images?.[0] ?? product.colors?.[1]?.image;
+  const alt = responsiveImage(altImage, CARD_WIDTHS, CARD_SIZES);
   const soldOut = isProductSoldOut(product);
 
   return (
@@ -181,11 +200,19 @@ function ProductCard({ product, onOpen }: { product: StoreProduct; onOpen: () =>
         onClick={onOpen}
       >
         {src ? (
-          <img src={src} alt={product.name} loading="lazy" />
+          <Photo
+            image={product.image}
+            widths={CARD_WIDTHS}
+            sizes={CARD_SIZES}
+            alt={product.name}
+            loading="lazy"
+          />
         ) : (
           <div className="product__placeholder" />
         )}
-        {alt ? <img className="product__alt" src={alt} alt="" loading="lazy" /> : null}
+        {alt ? (
+          <img className="product__alt" {...alt} alt="" loading="lazy" decoding="async" />
+        ) : null}
         {soldOut ? <span className="product__sold-out">SOLD OUT</span> : null}
         <span className="product__peek" aria-hidden="true">
           VIEW <ArrowRight className="donne-icon" aria-hidden="true" />

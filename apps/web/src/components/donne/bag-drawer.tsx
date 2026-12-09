@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Minus, Plus, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { MAX_LINE_QUANTITY, cart, cartLineKey, parseSizes, useCart } from "@/lib/cart";
-import { formatPrice, imageUrl } from "@/lib/shop";
+import { formatPrice, responsiveImage } from "@/lib/shop";
 import { isColorSoldOut, unitsLeft } from "@/lib/stock";
 import { useSwipeToClose } from "@/lib/use-swipe-to-close";
 import { trpc } from "@/utils/trpc";
@@ -166,13 +166,15 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
             ) : (
               <ul className="bag__lines">
                 {view.map((line) => {
-                  const src = imageUrl(line.image);
+                  const thumb = responsiveImage(line.image, [160, 320], "84px");
                   return (
                     <li
                       key={cartLineKey(line)}
                       className={line.unavailable ? "is-unavailable" : undefined}
                     >
-                      <div className="bag__thumb">{src ? <img src={src} alt="" /> : null}</div>
+                      <div className="bag__thumb">
+                        {thumb ? <img {...thumb} alt="" decoding="async" /> : null}
+                      </div>
                       <div className="bag__line">
                         <div className="bag__line-top">
                           <h3>{line.name.toUpperCase()}</h3>

@@ -100,16 +100,27 @@ app.get("/images/*", async (c) => {
   const key = c.req.path.slice("/images/".length);
   if (!key.startsWith("products/")) return c.notFound();
 
+  // Serve from Cloudflare's edge cache when this photo was fetched near this visitor before; only
+  // the first request in each location goes to R2. Keys are unique per upload, so cached copies
+  // never go stale.
+  const cache = (caches as unknown as { default: Cache }).default;
+  const cacheKey = new Request(new URL(c.req.path, c.req.url).toString(), { method: "GET" });
+  const cached = await cache.match(cacheKey);
+  // Re-wrapped: cached responses have read-only headers, and the CORS middleware adds to them.
+  if (cached) return new Response(cached.body, cached);
+
   const object = await c.env.IMAGES.get(key);
   if (!object) return c.notFound();
 
-  return new Response(object.body as ReadableStream, {
+  const response = new Response(object.body as ReadableStream, {
     headers: {
       "Content-Type": object.httpMetadata?.contentType ?? "application/octet-stream",
       "Cache-Control": "public, max-age=31536000, immutable",
       ETag: object.httpEtag,
     },
   });
+  c.executionCtx.waitUntil(cache.put(cacheKey, response.clone()));
+  return response;
 });
 
 // Paystack webhook. Point the Paystack dashboard (Settings → API Keys & Webhooks → Webhook URL) at

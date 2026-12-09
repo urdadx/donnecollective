@@ -11,7 +11,7 @@ import {
 
 import { parseSizes, useCart, type StoreProduct } from "@/lib/cart";
 import { LOW_STOCK, isColorSoldOut, isProductSoldOut, unitsLeft } from "@/lib/stock";
-import { DEFAULT_CARE, formatPrice, imageUrl } from "@/lib/shop";
+import { DEFAULT_CARE, formatPrice, responsiveImage } from "@/lib/shop";
 import { sizeGuideFor } from "@/lib/size-guides";
 
 import { useSwipeToClose } from "@/lib/use-swipe-to-close";
@@ -213,9 +213,15 @@ export default function ProductViewer({
   // The colour's own photo (or the main photo) first, then the product's extra photos.
   const photos = [
     ...new Set([color?.image ?? product?.image, ...(product?.images ?? [])].filter(Boolean)),
-  ].map((image) => imageUrl(image)!);
+  ] as string[];
   const current = Math.min(photoIndex, Math.max(0, photos.length - 1));
-  const src = photos[current] ?? null;
+  // A copy sized for the stage (it can be zoomed, so err on the large side).
+  const stagePhoto = responsiveImage(
+    photos[current],
+    [900, 1400, 1800, 2400],
+    "(max-width: 700px) 100vw, 65vw",
+  );
+  const src = stagePhoto?.src ?? null;
   const sizes = product ? parseSizes(product.sizes) : [];
   const needsSize = sizes.length > 0 && (!size || !sizes.includes(size));
   const cartLines = useCart();
@@ -293,7 +299,7 @@ export default function ProductViewer({
                 <img
                   key={src}
                   ref={imageRef}
-                  src={src}
+                  {...stagePhoto}
                   alt={`${product.name}, photo ${current + 1} of ${photos.length}`}
                   draggable={false}
                   style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}
@@ -338,7 +344,13 @@ export default function ProductViewer({
                     aria-pressed={index === current}
                     onClick={() => showPhoto(index)}
                   >
-                    <img src={photo} alt="" loading="lazy" draggable={false} />
+                    <img
+                      {...responsiveImage(photo, [160, 320], "80px")}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                    />
                   </button>
                 ))}
               </div>

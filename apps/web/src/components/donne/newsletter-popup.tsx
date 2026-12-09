@@ -2,7 +2,7 @@ import { ArrowRight, X } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { BRAND_SHORT, HERO_IMAGE } from "@/lib/shop";
+import { BRAND_SHORT, HERO_IMAGE, responsiveImage } from "@/lib/shop";
 import { useSwipeToClose } from "@/lib/use-swipe-to-close";
 import { trpc } from "@/utils/trpc";
 
@@ -120,7 +120,12 @@ export default function NewsletterPopup({ paused }: { paused: boolean }) {
     >
       <div className="newsletter__inner">
         <div className="newsletter__media" aria-hidden="true">
-          <img src={HERO_IMAGE} alt="" loading="lazy" />
+          <img
+            {...responsiveImage(HERO_IMAGE, [600, 900, 1200], "(max-width: 700px) 100vw, 420px")}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
         </div>
         <div className="newsletter__body">
           <button
