@@ -13,7 +13,7 @@ import { ChevronLeft, ChevronRight, ImagePlus, Loader2, X } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { DEFAULT_CARE, DEFAULT_FIT, imageUrl, uploadProductImage } from "@/lib/shop";
+import { DEFAULT_CARE, imageUrl, uploadProductImage } from "@/lib/shop";
 
 import { ProductColors, type ColorValue } from "./product-colors";
 
@@ -333,18 +333,6 @@ export function ProductForm({
             />
           </Field>
         </div>
-        <Field>
-          <FieldLabel htmlFor="product-fit">Fit</FieldLabel>
-          <Textarea
-            id="product-fit"
-            placeholder={DEFAULT_FIT}
-            value={values.fit}
-            onChange={(event) => set("fit", event.target.value)}
-            rows={2}
-            maxLength={500}
-          />
-          <FieldDescription>Left blank, the shop shows the placeholder text.</FieldDescription>
-        </Field>
         <Field>
           <FieldLabel htmlFor="product-care">Washing and care</FieldLabel>
           <Textarea

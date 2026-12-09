@@ -11,7 +11,7 @@ import {
 
 import { parseSizes, useCart, type StoreProduct } from "@/lib/cart";
 import { LOW_STOCK, isColorSoldOut, isProductSoldOut, unitsLeft } from "@/lib/stock";
-import { DEFAULT_CARE, DEFAULT_FIT, formatPrice, imageUrl } from "@/lib/shop";
+import { DEFAULT_CARE, formatPrice, imageUrl } from "@/lib/shop";
 import { sizeGuideFor } from "@/lib/size-guides";
 
 import { useSwipeToClose } from "@/lib/use-swipe-to-close";
@@ -236,7 +236,6 @@ export default function ProductViewer({
   const allInCart = left !== null && left > 0 && inCart >= left;
   const guide = product ? sizeGuideFor(product) : null;
   const zoomed = view.scale > 1;
-  const fit = product?.fit?.trim() || DEFAULT_FIT;
   const care = (product?.care?.trim() || DEFAULT_CARE)
     .split("\n")
     .map((line) => line.trim())
@@ -469,10 +468,6 @@ export default function ProductViewer({
                   </dl>
                 </details>
                 ) : null}
-                <details>
-                  <summary>FIT</summary>
-                  <p>{fit}</p>
-                </details>
                 <details>
                   <summary>WASHING &amp; CARE</summary>
                   <ul>
