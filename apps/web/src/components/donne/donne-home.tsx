@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { addProductToCart, useCart, type StoreProduct } from "@/lib/cart";
+import { isColorSoldOut, isProductSoldOut } from "@/lib/stock";
 import { useSwipeToClose } from "@/lib/use-swipe-to-close";
 import { BRAND, BRAND_SHORT, HERO_IMAGE, SOCIAL_LINKS, formatPrice, imageUrl } from "@/lib/shop";
 import { trpc } from "@/utils/trpc";
@@ -12,6 +13,7 @@ import NewsletterPopup from "./newsletter-popup";
 import ProductViewer from "./product-viewer";
 import { SocialIcon } from "./social-icons";
 import "./donne.css";
+import "./stock.css";
 import "./donne-extras.css";
 
 
@@ -167,9 +169,10 @@ function ProductCard({ product, onOpen }: { product: StoreProduct; onOpen: () =>
   const src = imageUrl(product.image);
   // A second photo, when there is one, slides in on hover.
   const alt = imageUrl(product.images?.[0] ?? product.colors?.[1]?.image);
+  const soldOut = isProductSoldOut(product);
 
   return (
-    <article className="product">
+    <article className={`product${soldOut ? " is-sold-out" : ""}`}>
       <button
         type="button"
         className={`product__media${alt ? " has-alt" : ""}`}
@@ -183,22 +186,31 @@ function ProductCard({ product, onOpen }: { product: StoreProduct; onOpen: () =>
           <div className="product__placeholder" />
         )}
         {alt ? <img className="product__alt" src={alt} alt="" loading="lazy" /> : null}
+        {soldOut ? <span className="product__sold-out">SOLD OUT</span> : null}
         <span className="product__peek" aria-hidden="true">
           VIEW <ArrowRight className="donne-icon" aria-hidden="true" />
         </span>
       </button>
       <div className="product__meta">
         <h3>{product.name.toUpperCase()}</h3>
-        <span>{formatPrice(product.priceMinor, product.currency)}</span>
+        <span>{soldOut ? "SOLD OUT" : formatPrice(product.priceMinor, product.currency)}</span>
       </div>
       {product.colors && product.colors.length > 0 ? (
         <ul
           className="product__swatches"
-          aria-label={`Colours: ${product.colors.map((c) => c.name).join(", ")}`}
+          aria-label={`Colours: ${product.colors.map((c) => (isColorSoldOut(product, c.name) ? `${c.name} (sold out)` : c.name)).join(", ")}`}
         >
-          {product.colors.map((color) => (
-            <li key={color.name} style={{ background: color.hex }} title={color.name} />
-          ))}
+          {product.colors.map((color) => {
+            const colorSoldOut = isColorSoldOut(product, color.name);
+            return (
+              <li
+                key={color.name}
+                style={{ background: color.hex }}
+                title={colorSoldOut ? `${color.name} (sold out)` : color.name}
+                className={colorSoldOut ? "is-sold-out" : undefined}
+              />
+            );
+          })}
         </ul>
       ) : null}
     </article>

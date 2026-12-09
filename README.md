@@ -28,6 +28,14 @@ pnpm dev
 - Admin: http://localhost:3001/admin (sign in with `ADMIN_PASSWORD` from `.dev.vars`)
 - API: http://localhost:3000
 
+## Inventory
+
+Stock is managed per product, colour and size in **Admin → Inventory**. It's opt-in: a product only sells what's in stock once **Track stock** is switched on for it (otherwise it never sells out).
+
+- Starting a checkout takes the stock straight away, in the same database transaction as the order, and the database refuses any count below zero, so the last item can't be sold twice.
+- A successful payment keeps it sold. A failed payment, a cancelled order or a checkout left unpaid for 30 minutes puts it back. A cron trigger on the API Worker (`wrangler.jsonc`, every 5 minutes) sweeps abandoned checkouts.
+- If a payment completes after its checkout expired and the stock has gone, the order is still marked paid but flagged **Out of stock** in Orders, to restock or refund.
+
 ## Changing the database
 
 Edit `packages/db/src/schema`, then:

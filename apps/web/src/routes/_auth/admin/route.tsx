@@ -9,6 +9,7 @@ import {
   Mail,
   Package,
   ShoppingBag,
+  Warehouse,
 } from "lucide-react";
 
 import { useAdminTheme } from "@/components/admin/use-admin-theme";
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/_auth/admin")({
 const NAV = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
   { to: "/admin/products", label: "Products", icon: Package, exact: false },
+  { to: "/admin/inventory", label: "Inventory", icon: Warehouse, exact: false },
   { to: "/admin/messages", label: "Messages", icon: Inbox, exact: false },
   { to: "/admin/orders", label: "Orders", icon: ShoppingBag, exact: false },
   { to: "/admin/subscribers", label: "Mailing list", icon: Mail, exact: false },

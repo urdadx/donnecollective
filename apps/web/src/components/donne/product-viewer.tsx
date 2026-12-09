@@ -9,7 +9,8 @@ import {
   type WheelEvent,
 } from "react";
 
-import { parseSizes, type StoreProduct } from "@/lib/cart";
+import { parseSizes, useCart, type StoreProduct } from "@/lib/cart";
+import { LOW_STOCK, isColorSoldOut, isProductSoldOut, unitsLeft } from "@/lib/stock";
 import { DEFAULT_CARE, DEFAULT_FIT, formatPrice, imageUrl } from "@/lib/shop";
 import { sizeGuideFor } from "@/lib/size-guides";
 
@@ -77,10 +78,13 @@ export default function ProductViewer({
     if (product && !dialog.open) {
       setView(RESET);
       setGuideOpen(false);
-      // Start on the first colour, like a product page.
-      setColorName(product.colors?.[0]?.name ?? null);
+      // Start on the first colour that's in stock, like a product page.
+      const firstColor =
+        product.colors?.find((c) => !isColorSoldOut(product, c.name)) ?? product.colors?.[0];
+      setColorName(firstColor?.name ?? null);
       const sizes = parseSizes(product.sizes);
-      setSize(sizes.length === 1 ? sizes[0]! : null);
+      const onlySize = sizes.length === 1 ? sizes[0]! : null;
+      setSize(onlySize && unitsLeft(product, firstColor?.name, onlySize) !== 0 ? onlySize : null);
       setPhotoIndex(0);
       dialog.showModal();
       innerRef.current?.scrollTo({ top: 0 });
@@ -214,6 +218,22 @@ export default function ProductViewer({
   const src = photos[current] ?? null;
   const sizes = product ? parseSizes(product.sizes) : [];
   const needsSize = sizes.length > 0 && (!size || !sizes.includes(size));
+  const cartLines = useCart();
+  // Stock for what's selected: null means unlimited (the product doesn't track stock).
+  const productSoldOut = product ? isProductSoldOut(product) : false;
+  const colorSoldOut = product ? isColorSoldOut(product, color?.name) : false;
+  const left = product && !needsSize ? unitsLeft(product, color?.name, size) : null;
+  const inCart = product
+    ? cartLines
+        .filter(
+          (line) =>
+            line.productId === product.id &&
+            line.color === (color?.name ?? null) &&
+            line.size === (sizes.length > 0 ? size : null),
+        )
+        .reduce((sum, line) => sum + line.quantity, 0)
+    : 0;
+  const allInCart = left !== null && left > 0 && inCart >= left;
   const guide = product ? sizeGuideFor(product) : null;
   const zoomed = view.scale > 1;
   const fit = product?.fit?.trim() || DEFAULT_FIT;
@@ -331,12 +351,16 @@ export default function ProductViewer({
               <h2 id="viewer-title">{product.name.toUpperCase()}</h2>
               <span className="viewer__price">
                 {formatPrice(product.priceMinor, product.currency)}
+                {productSoldOut ? <span className="viewer__sold-tag">SOLD OUT</span> : null}
               </span>
               {product.description ? <p>{product.description}</p> : null}
               {colors.length > 0 && color ? (
                 <div className="viewer__colors">
                   <span className="viewer__label" id="viewer-colour-label">
                     COLOUR <span className="viewer__color-name">{color.name.toUpperCase()}</span>
+                    {colorSoldOut && !productSoldOut ? (
+                      <span className="viewer__sold-tag">SOLD OUT</span>
+                    ) : null}
                   </span>
                   <div role="radiogroup" aria-labelledby="viewer-colour-label">
                     {colors.map((option) => (
@@ -347,14 +371,26 @@ export default function ProductViewer({
                         aria-checked={option.name === color.name}
                         aria-label={option.name}
                         title={option.name}
-                        className={option.name === color.name ? "is-selected" : undefined}
+                        className={
+                          [
+                            option.name === color.name ? "is-selected" : "",
+                            isColorSoldOut(product, option.name) ? "is-sold-out" : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" ") || undefined
+                        }
                         onClick={() => {
                           setColorName(option.name);
                           setPhotoIndex(0);
                           setView(RESET);
+                          // Keep the size only if it's still available in the new colour.
+                          if (size && unitsLeft(product, option.name, size) === 0) setSize(null);
                         }}
                       >
                         <span style={{ background: option.hex }} />
+                        {isColorSoldOut(product, option.name) ? (
+                          <span className="sr-only">, sold out</span>
+                        ) : null}
                       </button>
                     ))}
                   </div>
@@ -367,19 +403,33 @@ export default function ProductViewer({
                     <span className="viewer__color-name">{size ?? "SELECT A SIZE"}</span>
                   </span>
                   <div role="radiogroup" aria-labelledby="viewer-size-label">
-                    {sizes.map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        role="radio"
-                        aria-checked={size === option}
-                        className={size === option ? "is-selected" : undefined}
-                        onClick={() => setSize(option)}
-                      >
-                        {option}
-                      </button>
-                    ))}
+                    {sizes.map((option) => {
+                      // Sold-out sizes are greyed and can't be picked, per colour.
+                      const soldOut = unitsLeft(product, color?.name, option) === 0;
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          role="radio"
+                          aria-checked={size === option}
+                          disabled={soldOut}
+                          aria-label={soldOut ? `${option}, sold out` : undefined}
+                          className={
+                            soldOut ? "is-sold-out" : size === option ? "is-selected" : undefined
+                          }
+                          onClick={() => setSize(option)}
+                        >
+                          <span className="viewer__size-name">{option}</span>
+                          {soldOut ? <small aria-hidden="true">SOLD OUT</small> : null}
+                        </button>
+                      );
+                    })}
                   </div>
+                  {left !== null && left > 0 && left <= LOW_STOCK ? (
+                    <p className="viewer__stock-note">
+                      Only {left} left{inCart > 0 ? ` · ${inCart} in your cart` : ""}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
               {guide ? (
@@ -437,10 +487,19 @@ export default function ProductViewer({
               <button
                 type="button"
                 className="bag__primary viewer__add"
-                disabled={needsSize}
+                disabled={productSoldOut || colorSoldOut || needsSize || left === 0 || allInCart}
                 onClick={() => onAddToCart(product, color?.name ?? null, size)}
               >
-                {needsSize ? "SELECT A SIZE" : "ADD TO CART"} <ArrowRight className="donne-icon" aria-hidden="true" />
+                {productSoldOut || colorSoldOut || left === 0
+                  ? "SOLD OUT"
+                  : needsSize
+                    ? "SELECT A SIZE"
+                    : allInCart
+                      ? "ALL AVAILABLE ARE IN YOUR CART"
+                      : "ADD TO CART"}{" "}
+                {productSoldOut || colorSoldOut || left === 0 || allInCart ? null : (
+                  <ArrowRight className="donne-icon" aria-hidden="true" />
+                )}
               </button>
             </div>
           </div>

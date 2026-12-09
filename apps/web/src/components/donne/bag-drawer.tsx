@@ -1,9 +1,10 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Minus, Plus, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { MAX_LINE_QUANTITY, cart, cartLineKey, parseSizes, useCart } from "@/lib/cart";
 import { formatPrice, imageUrl } from "@/lib/shop";
+import { isColorSoldOut, unitsLeft } from "@/lib/stock";
 import { useSwipeToClose } from "@/lib/use-swipe-to-close";
 import { trpc } from "@/utils/trpc";
 
@@ -15,6 +16,7 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
   const [error, setError] = useState("");
   const panelRef = useRef<HTMLDivElement>(null);
 
+  const queryClient = useQueryClient();
   const products = useQuery(trpc.products.list.queryOptions());
   const config = useQuery(trpc.checkout.config.queryOptions());
   const start = useMutation(trpc.checkout.start.mutationOptions());
@@ -30,9 +32,16 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
       // No colour chosen yet (added before the product had colours), or the chosen one was removed:
       // the shopper picks one here, like a size.
       const needsColor = !!current && colors.length > 0 && !color;
+      const needsSize = sizes.length > 0 && (!line.size || !sizes.includes(line.size));
+      // Units left for this exact colour / size; null when unlimited or not chosen yet.
+      const left = current && !needsSize && !needsColor ? unitsLeft(current, line.color, line.size) : null;
       return {
+        product: current,
+        left,
+        soldOut: left === 0,
+        overStock: left !== null && left > 0 && line.quantity > left,
         sizes,
-        needsSize: sizes.length > 0 && (!line.size || !sizes.includes(line.size)),
+        needsSize,
         ...line,
         name: current?.name ?? line.name,
         priceMinor: current?.priceMinor ?? line.priceMinor,
@@ -53,10 +62,17 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
   const hasUnavailable = view.some((line) => line.unavailable);
   const missingSize = view.some((line) => !line.unavailable && line.needsSize);
   const missingColor = view.some((line) => !line.unavailable && line.needsColor);
+  const soldOutLines = view.some((line) => !line.unavailable && line.soldOut);
+  const overStockLines = view.some((line) => !line.unavailable && line.overStock);
   const mixedCurrencies = currencies.size > 1;
   const paymentsOff = config.data && config.data.provider === null;
   const canCheckout =
-    available.length > 0 && !hasUnavailable && !missingSize && !missingColor && !mixedCurrencies && !paymentsOff;
+    available.length > 0 && !hasUnavailable && !missingSize &&
+    !missingColor &&
+    !soldOutLines &&
+    !overStockLines &&
+    !mixedCurrencies &&
+    !paymentsOff;
 
   // Swipe right to close, as the drawer slid in from the right.
   useSwipeToClose(panelRef, { direction: "right", enabled: open, onClose });
@@ -110,7 +126,11 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
       },
       {
         onSuccess: ({ redirectUrl }) => window.location.assign(redirectUrl),
-        onError: (err) => setError(err.message || "Checkout couldn't start. Please try again."),
+        onError: (err) => {
+          setError(err.message || "Checkout couldn't start. Please try again.");
+          // Stock may have changed (someone bought the last one): refresh what the cart shows.
+          void queryClient.invalidateQueries({ queryKey: trpc.products.list.queryKey() });
+        },
       },
     );
   };
@@ -164,18 +184,32 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
                             role="radiogroup"
                             aria-label={`Size for ${line.name}`}
                           >
-                            {line.sizes.map((option) => (
-                              <button
-                                key={option}
-                                type="button"
-                                role="radio"
-                                aria-checked={line.size === option}
-                                className={line.size === option ? "is-selected" : undefined}
-                                onClick={() => cart.setSize(line, option)}
-                              >
-                                {option}
-                              </button>
-                            ))}
+                            {line.sizes.map((option) => {
+                              const optionSoldOut =
+                                !!line.product &&
+                                line.size !== option &&
+                                unitsLeft(line.product, line.color, option) === 0;
+                              return (
+                                <button
+                                  key={option}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={line.size === option}
+                                  disabled={optionSoldOut}
+                                  aria-label={optionSoldOut ? `${option}, sold out` : undefined}
+                                  className={
+                                    optionSoldOut
+                                      ? "is-sold-out"
+                                      : line.size === option
+                                        ? "is-selected"
+                                        : undefined
+                                  }
+                                  onClick={() => cart.setSize(line, option)}
+                                >
+                                  {option}
+                                </button>
+                              );
+                            })}
                           </div>
                         ) : line.size ? (
                           <p>SIZE {line.size}</p>
@@ -187,20 +221,33 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
                             role="radiogroup"
                             aria-label={`Colour for ${line.name}`}
                           >
-                            {line.colors.map((option) => (
-                              <button
-                                key={option.name}
-                                type="button"
-                                role="radio"
-                                aria-checked={line.color === option.name}
-                                aria-label={option.name}
-                                title={option.name}
-                                className={line.color === option.name ? "is-selected" : undefined}
-                                onClick={() => cart.setColor(line, option.name, option.image)}
-                              >
-                                <span style={{ background: option.hex }} />
-                              </button>
-                            ))}
+                            {line.colors.map((option) => {
+                              const optionSoldOut =
+                                !!line.product &&
+                                line.color !== option.name &&
+                                isColorSoldOut(line.product, option.name);
+                              return (
+                                <button
+                                  key={option.name}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={line.color === option.name}
+                                  aria-label={optionSoldOut ? `${option.name}, sold out` : option.name}
+                                  title={optionSoldOut ? `${option.name} (sold out)` : option.name}
+                                  disabled={optionSoldOut}
+                                  className={
+                                    optionSoldOut
+                                      ? "is-sold-out"
+                                      : line.color === option.name
+                                        ? "is-selected"
+                                        : undefined
+                                  }
+                                  onClick={() => cart.setColor(line, option.name, option.image)}
+                                >
+                                  <span style={{ background: option.hex }} />
+                                </button>
+                              );
+                            })}
                             {line.color && !line.needsColor ? (
                               <span className="bag__color-name">{line.color.toUpperCase()}</span>
                             ) : null}
@@ -210,6 +257,12 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
                         ) : null}
                         {line.needsColor ? <p className="bag__prompt">SELECT A COLOUR</p> : null}
                         {line.unavailable ? <p>NO LONGER AVAILABLE</p> : null}
+                        {!line.unavailable && line.soldOut ? (
+                          <p className="bag__prompt">SOLD OUT — REMOVE TO CONTINUE</p>
+                        ) : null}
+                        {!line.unavailable && line.overStock ? (
+                          <p className="bag__prompt">ONLY {line.left} LEFT — LOWER THE QUANTITY</p>
+                        ) : null}
                         <div className="bag__line-actions">
                           <div
                             className="bag__qty"
@@ -227,7 +280,11 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
                             <button
                               type="button"
                               aria-label="Increase quantity"
-                              disabled={line.quantity >= MAX_LINE_QUANTITY || line.unavailable}
+                              disabled={
+                                line.quantity >= MAX_LINE_QUANTITY ||
+                                line.unavailable ||
+                                (line.left !== null && line.quantity >= line.left)
+                              }
                               onClick={() => cart.setQuantity(line, line.quantity + 1)}
                             >
                               <Plus className="donne-icon" aria-hidden="true" />
@@ -259,6 +316,10 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
                   <p className="bag__note">
                     Remove pieces that are no longer available to continue.
                   </p>
+                ) : soldOutLines ? (
+                  <p className="bag__note">Remove sold-out pieces to continue.</p>
+                ) : overStockLines ? (
+                  <p className="bag__note">Some pieces have fewer left than in your cart.</p>
                 ) : missingColor ? (
                   <p className="bag__note">Choose a colour for each piece to continue.</p>
                 ) : missingSize ? (

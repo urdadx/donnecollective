@@ -129,6 +129,11 @@ function OrdersPage() {
                     </TableCell>
                     <TableCell>
                       <Badge variant={badge.variant}>{badge.label}</Badge>
+                      {order.stockShortfall ? (
+                        <Badge variant="destructive" className="ml-1">
+                          Out of stock
+                        </Badge>
+                      ) : null}
                     </TableCell>
                     <TableCell className="font-mono text-xs">{order.reference}</TableCell>
                   </TableRow>
@@ -162,6 +167,7 @@ function OrderDetail({ order }: { order: Order }) {
         );
         queryClient.invalidateQueries({ queryKey: trpc.admin.orders.list.queryKey() });
         queryClient.invalidateQueries({ queryKey: trpc.admin.overview.queryKey() });
+        queryClient.invalidateQueries({ queryKey: trpc.admin.inventory.pathKey() });
       },
       onError: (error) => toast.error(error.message),
     }),
@@ -183,6 +189,12 @@ function OrderDetail({ order }: { order: Order }) {
             </span>
           ) : null}
         </div>
+        {order.stockShortfall ? (
+          <p className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">
+            Paid after its checkout had expired, and by then there wasn't enough stock left. Restock
+            the items in Inventory, or cancel and refund the customer in Paystack.
+          </p>
+        ) : null}
       </SheetHeader>
 
       <div className="flex flex-col gap-6 px-4 pb-6">
@@ -295,8 +307,8 @@ function OrderDetail({ order }: { order: Order }) {
                       <AlertDialogTitle>Cancel order {order.reference}?</AlertDialogTitle>
                       <AlertDialogDescription>
                         {order.status === "paid"
-                          ? "This only changes the order's status. It does not refund the customer — issue any refund from the Paystack dashboard."
-                          : "The order will no longer be awaiting payment."}
+                          ? "Its items go back into stock. This does not refund the customer — issue any refund from the Paystack dashboard."
+                          : "The order will no longer be awaiting payment, and any stock it was holding goes back on sale."}
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

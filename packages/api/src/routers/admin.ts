@@ -2,17 +2,20 @@ import {
   CURRENCIES,
   MESSAGE_STATUSES,
   PRODUCT_STATUSES,
+  STOCK_HELD,
   contactMessage,
+  inventory,
   order,
   subscriber,
   orderItem,
   product,
 } from "@robert-collection/db/schema/shop";
 import { TRPCError } from "@trpc/server";
-import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { adminProcedure, router } from "../index";
+import { settleOrderReleasingStock, stockKey } from "../inventory";
 
 const productInput = z.object({
   name: z.string().trim().min(1).max(120),
@@ -159,18 +162,208 @@ const ordersAdminRouter = router({
       const allowedFrom = (
         input.status === "fulfilled" ? ["paid"] : ["paid", "pending"]
       ) as (typeof order.$inferSelect.status)[];
-      const updated = await ctx.db
-        .update(order)
-        .set({ status: input.status })
-        .where(and(eq(order.id, input.id), inArray(order.status, allowedFrom)))
-        .returning({ id: order.id });
-      if (updated.length === 0) {
+      // Cancelling puts the order's stock back on sale; fulfilling keeps it sold.
+      const changed =
+        input.status === "cancelled"
+          ? await settleOrderReleasingStock(ctx.db, input.id, allowedFrom, "cancelled")
+          : (
+              await ctx.db
+                .update(order)
+                .set({ status: input.status })
+                .where(and(eq(order.id, input.id), inArray(order.status, allowedFrom)))
+                .returning({ id: order.id })
+            ).length > 0;
+      if (!changed) {
         throw new TRPCError({
           code: "CONFLICT",
           message: `This order can't be marked ${input.status} from its current status.`,
         });
       }
       return { ok: true };
+    }),
+});
+
+const parseSizes = (sizes: string) =>
+  sizes
+    .split(",")
+    .map((size) => size.trim())
+    .filter(Boolean);
+
+// Every colour / size combination a product is sold in; "" when it has no colours or sizes.
+const variantsOf = (p: { colors: { name: string }[]; sizes: string }) => {
+  const colors = p.colors.length > 0 ? p.colors.map((c) => c.name) : [""];
+  const sizes = parseSizes(p.sizes);
+  return colors.flatMap((color) =>
+    (sizes.length > 0 ? sizes : [""]).map((size) => ({ color, size })),
+  );
+};
+
+const inventoryAdminRouter = router({
+  // Stock summary for every product, for the inventory list.
+  overview: adminProcedure.query(async ({ ctx }) => {
+    const [products, rows] = await Promise.all([
+      ctx.db
+        .select({
+          id: product.id,
+          name: product.name,
+          image: product.image,
+          sizes: product.sizes,
+          colors: product.colors,
+          status: product.status,
+          trackStock: product.trackStock,
+        })
+        .from(product)
+        .orderBy(asc(product.sortOrder), desc(product.createdAt)),
+      ctx.db.select().from(inventory),
+    ]);
+    return products.map((p) => {
+      const counts = new Map(
+        rows
+          .filter((row) => row.productId === p.id)
+          .map((row) => [stockKey(row.color, row.size), row.quantity]),
+      );
+      const variants = variantsOf(p).map((v) => ({
+        ...v,
+        quantity: counts.get(stockKey(v.color, v.size)) ?? 0,
+      }));
+      return {
+        id: p.id,
+        name: p.name,
+        image: p.image,
+        status: p.status,
+        trackStock: p.trackStock,
+        total: variants.reduce((sum, v) => sum + v.quantity, 0),
+        soldOutVariants: variants.filter((v) => v.quantity === 0).length,
+        variantCount: variants.length,
+      };
+    });
+  }),
+
+  // One product's stock grid: every colour × size, the units available to sell, and the units
+  // held by checkouts that haven't been paid yet (they come back if those payments don't happen).
+  get: adminProcedure
+    .input(z.object({ productId: z.string().min(1) }))
+    .query(async ({ ctx, input }) => {
+      const [p] = await ctx.db
+        .select({
+          id: product.id,
+          name: product.name,
+          sizes: product.sizes,
+          colors: product.colors,
+          trackStock: product.trackStock,
+        })
+        .from(product)
+        .where(eq(product.id, input.productId));
+      if (!p) throw new TRPCError({ code: "NOT_FOUND", message: "Product not found" });
+
+      const [rows, held] = await Promise.all([
+        ctx.db.select().from(inventory).where(eq(inventory.productId, p.id)),
+        ctx.db
+          .select({
+            color: orderItem.color,
+            size: orderItem.size,
+            quantity: sql<number>`sum(${orderItem.quantity})`,
+          })
+          .from(orderItem)
+          .innerJoin(order, eq(order.id, orderItem.orderId))
+          .where(
+            and(
+              eq(orderItem.productId, p.id),
+              eq(orderItem.stockHeld, true),
+              eq(order.status, "pending"),
+              eq(order.stockState, STOCK_HELD),
+            ),
+          )
+          .groupBy(orderItem.color, orderItem.size),
+      ]);
+      const counts = new Map(rows.map((row) => [stockKey(row.color, row.size), row.quantity]));
+      const holds = new Map(
+        held.map((row) => [stockKey(row.color, row.size), Number(row.quantity)]),
+      );
+      return {
+        id: p.id,
+        name: p.name,
+        trackStock: p.trackStock,
+        colors: p.colors.map((c) => ({ name: c.name, hex: c.hex })),
+        sizes: parseSizes(p.sizes),
+        cells: variantsOf(p).map((v) => ({
+          ...v,
+          // null when no count has ever been saved for this combination (treated as 0 when tracking).
+          quantity: counts.get(stockKey(v.color, v.size)) ?? null,
+          held: holds.get(stockKey(v.color, v.size)) ?? 0,
+        })),
+      };
+    }),
+
+  // Saves the tracking switch and any changed counts. Each count carries the value the admin
+  // started from and is only written if the stock is still at that value, so a sale made while
+  // the admin was typing is never overwritten; those cells come back as conflicts to review.
+  save: adminProcedure
+    .input(
+      z.object({
+        productId: z.string().min(1),
+        trackStock: z.boolean(),
+        cells: z
+          .array(
+            z.object({
+              color: z.string().max(40),
+              size: z.string().max(40),
+              expected: z.number().int().min(0).nullable(),
+              quantity: z.number().int().min(0).max(1_000_000),
+            }),
+          )
+          .max(500),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const [p] = await ctx.db
+        .select({ id: product.id, sizes: product.sizes, colors: product.colors })
+        .from(product)
+        .where(eq(product.id, input.productId));
+      if (!p) throw new TRPCError({ code: "NOT_FOUND", message: "Product not found" });
+      const valid = new Set(variantsOf(p).map((v) => stockKey(v.color, v.size)));
+      const cells = input.cells.filter(
+        (cell) => valid.has(stockKey(cell.color, cell.size)) && cell.expected !== cell.quantity,
+      );
+
+      const writes = cells.map((cell) =>
+        cell.expected === null
+          ? ctx.db
+              .insert(inventory)
+              .values({
+                productId: p.id,
+                color: cell.color,
+                size: cell.size,
+                quantity: cell.quantity,
+              })
+              .onConflictDoNothing()
+              .returning({ color: inventory.color })
+          : ctx.db
+              .update(inventory)
+              .set({ quantity: cell.quantity, updatedAt: new Date() })
+              .where(
+                and(
+                  eq(inventory.productId, p.id),
+                  eq(inventory.color, cell.color),
+                  eq(inventory.size, cell.size),
+                  eq(inventory.quantity, cell.expected),
+                ),
+              )
+              .returning({ color: inventory.color }),
+      );
+      const results = await ctx.db.batch([
+        ctx.db
+          .update(product)
+          .set({ trackStock: input.trackStock })
+          .where(eq(product.id, p.id))
+          .returning({ id: product.id }),
+        ...writes,
+      ]);
+
+      const conflicts = cells
+        .filter((_, index) => (results[index + 1] as unknown[]).length === 0)
+        .map(({ color, size }) => ({ color, size }));
+      return { saved: cells.length - conflicts.length, conflicts };
     }),
 });
 
@@ -212,5 +405,6 @@ export const adminRouter = router({
   products: productsAdminRouter,
   messages: messagesAdminRouter,
   orders: ordersAdminRouter,
+  inventory: inventoryAdminRouter,
   subscribers: subscribersAdminRouter,
 });

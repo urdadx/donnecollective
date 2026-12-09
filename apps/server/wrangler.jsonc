@@ -19,6 +19,8 @@
     "CORS_ORIGIN": "https://donnecollective.com,https://www.donnecollective.com"
   },
   "routes": [{ "pattern": "api.donnecollective.com", "custom_domain": true }],
+  // Every 5 minutes: give stock held by abandoned checkouts back (see releaseExpiredCheckouts).
+  "triggers": { "crons": ["*/5 * * * *"] },
   "r2_buckets": [
     {
       "binding": "IMAGES",

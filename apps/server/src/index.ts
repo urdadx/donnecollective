@@ -1,4 +1,5 @@
 import { trpcServer } from "@hono/trpc-server";
+import { releaseExpiredCheckouts } from "@robert-collection/api/inventory";
 import { applyVerifiedPayment } from "@robert-collection/api/orders";
 import { PaystackProvider, verifyPaystackSignature } from "@robert-collection/api/payments";
 import { appRouter } from "@robert-collection/api/routers/index";
@@ -15,7 +16,7 @@ import {
   startAdminSession,
 } from "./admin-session";
 import { createContext } from "./context";
-import type { AppEnv } from "./types";
+import type { AppEnv, Bindings } from "./types";
 
 const app = new Hono<AppEnv>();
 
@@ -148,4 +149,12 @@ app.get("/", (c) => {
   return c.text("OK");
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  // Cron trigger (wrangler.jsonc): puts stock from checkouts abandoned for over 30 minutes back
+  // on sale, even when nobody is checking out to trigger the same clean-up.
+  async scheduled(_controller: unknown, env: Bindings) {
+    const released = await releaseExpiredCheckouts(createDb(env.DB));
+    if (released > 0) console.log(`Released stock from ${released} abandoned checkout(s).`);
+  },
+};

@@ -1,0 +1,126 @@
+/* Sold-out states for products that track stock (see lib/stock.ts). */
+
+/* Sizes: greyed, crossed through, not clickable, with a small SOLD OUT label. */
+.donne .viewer__sizes button.is-sold-out,
+.donne .viewer__sizes button:disabled {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-color: var(--line);
+  border-style: dashed;
+  background: #e6e4df;
+  color: #8a877f;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.donne .viewer__sizes button.is-sold-out .viewer__size-name {
+  text-decoration: line-through;
+}
+
+.donne .viewer__sizes button.is-sold-out small {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.donne .bag__sizes button.is-sold-out,
+.donne .bag__sizes button:disabled {
+  border-style: dashed;
+  background: #e6e4df;
+  color: #9a978f;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+/* Colours: a diagonal line through the swatch. Still clickable in the viewer to see its photos. */
+.donne .viewer__colors button.is-sold-out,
+.donne .bag__colors button.is-sold-out {
+  position: relative;
+  opacity: 0.7;
+}
+
+.donne .viewer__colors button.is-sold-out::after,
+.donne .bag__colors button.is-sold-out::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  bottom: 8%;
+  width: 2px;
+  /* White with a dark edge, so the line shows on light and dark swatches alike. */
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgb(5 5 5 / 0.7);
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
+}
+
+.donne .bag__colors button:disabled {
+  cursor: not-allowed;
+}
+
+.donne .product__swatches li.is-sold-out {
+  position: relative;
+  opacity: 0.6;
+}
+
+.donne .product__swatches li.is-sold-out::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -1px;
+  bottom: -1px;
+  width: 1.5px;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgb(5 5 5 / 0.7);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+/* Labels */
+.donne .viewer__sold-tag {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 3px 7px;
+  border: 1px solid currentcolor;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  vertical-align: 2px;
+  color: #a1261b;
+}
+
+.donne .viewer__stock-note {
+  margin: 10px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #a1261b;
+}
+
+.donne .viewer__add:disabled {
+  cursor: not-allowed;
+}
+
+/* Product cards */
+.donne .product.is-sold-out .product__media img {
+  filter: grayscale(0.6);
+  opacity: 0.7;
+}
+
+.donne .product__sold-out {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  padding: 6px 10px;
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  pointer-events: none;
+}
+
+.donne .product.is-sold-out .product__meta span {
+  color: #a1261b;
+  opacity: 1;
+}

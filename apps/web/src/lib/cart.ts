@@ -177,6 +177,9 @@ export type StoreProduct = {
   weight?: string;
   fit?: string;
   care?: string;
+  // Stock, for products that track it (see lib/stock.ts).
+  trackStock?: boolean;
+  stock?: { color: string; size: string; quantity: number }[];
 };
 
 // Adds one of a product. Size and colour are picked in the product viewer (the cart can still

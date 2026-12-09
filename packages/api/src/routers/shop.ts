@@ -1,15 +1,32 @@
-import { contactMessage, order, orderItem, product, subscriber } from "@robert-collection/db/schema/shop";
+import {
+  STOCK_HELD,
+  STOCK_NONE,
+  contactMessage,
+  inventory,
+  order,
+  orderItem,
+  product,
+  subscriber,
+} from "@robert-collection/db/schema/shop";
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
 import { publicProcedure, router } from "../index";
+import {
+  isOutOfStockError,
+  releaseExpiredCheckouts,
+  stockKey,
+  takeStockStatements,
+} from "../inventory";
 import { applyVerifiedPayment, markOrderFailed, markOrderPaid } from "../orders";
 
 export const productsRouter = router({
-  // Published products for the storefront, in the order set in the admin.
-  list: publicProcedure.query(({ ctx }) =>
-    ctx.db
+  // Published products for the storefront, in the order set in the admin. Products that track
+  // stock carry their counts (already net of checkouts in progress) so sold-out sizes and colours
+  // can be shown; for the others `stock` is empty and nothing is ever sold out.
+  list: publicProcedure.query(async ({ ctx }) => {
+    const products = await ctx.db
       .select({
         id: product.id,
         name: product.name,
@@ -24,11 +41,32 @@ export const productsRouter = router({
         weight: product.weight,
         fit: product.fit,
         care: product.care,
+        trackStock: product.trackStock,
       })
       .from(product)
       .where(eq(product.status, "published"))
-      .orderBy(asc(product.sortOrder), desc(product.createdAt)),
-  ),
+      .orderBy(asc(product.sortOrder), desc(product.createdAt));
+
+    const tracked = products.filter((p) => p.trackStock).map((p) => p.id);
+    const rows =
+      tracked.length > 0
+        ? await ctx.db
+            .select({
+              productId: inventory.productId,
+              color: inventory.color,
+              size: inventory.size,
+              quantity: inventory.quantity,
+            })
+            .from(inventory)
+            .where(inArray(inventory.productId, tracked))
+        : [];
+    return products.map((p) => ({
+      ...p,
+      stock: rows
+        .filter((row) => row.productId === p.id)
+        .map(({ color, size, quantity }) => ({ color, size, quantity })),
+    }));
+  }),
 });
 
 export const contactRouter = router({
@@ -148,6 +186,9 @@ export const checkoutRouter = router({
       });
     }
 
+    // Put stock from abandoned checkouts back on sale before checking what's available.
+    await releaseExpiredCheckouts(ctx.db).catch((error) => console.error(error));
+
     // Merge duplicate lines (same product, size and colour).
     const lines = new Map<
       string,
@@ -189,8 +230,34 @@ export const checkoutRouter = router({
         size: sizes.length > 0 ? line.size : null,
         color: colors.length > 0 ? line.color : null,
         quantity: line.quantity,
+        trackStock: p.trackStock,
       };
     });
+
+    // Friendly check against current stock. The real guarantee is the reservation below, which
+    // fails as a whole if another shopper took the last units in the meantime.
+    const tracked = priced.filter((line) => line.trackStock);
+    if (tracked.length > 0) {
+      const rows = await ctx.db
+        .select()
+        .from(inventory)
+        .where(inArray(inventory.productId, [...new Set(tracked.map((line) => line.productId))]));
+      const stock = new Map(
+        rows.map((row) => [`${row.productId}\u0000${stockKey(row.color, row.size)}`, row.quantity]),
+      );
+      for (const line of tracked) {
+        const left = stock.get(`${line.productId}\u0000${stockKey(line.color, line.size)}`) ?? 0;
+        if (line.quantity > left) {
+          const variant = [line.color, line.size].filter(Boolean).join(", ");
+          const piece = variant ? `${line.name} (${variant})` : line.name;
+          throw badRequest(
+            left === 0
+              ? `Sorry, ${piece} has just sold out. Please remove it from your cart.`
+              : `Only ${left} left of ${piece}. Please lower the quantity in your cart.`,
+          );
+        }
+      }
+    }
 
     const currencies = new Set(priced.map((line) => line.currency));
     if (currencies.size !== 1) {
@@ -204,32 +271,45 @@ export const checkoutRouter = router({
 
     const orderId = crypto.randomUUID();
     const reference = newReference();
-    await ctx.db.batch([
-      ctx.db.insert(order).values({
-        id: orderId,
-        reference,
-        customerName: input.customer.name,
-        customerEmail: input.customer.email,
-        customerPhone: input.customer.phone,
-        deliveryAddressLine1: input.delivery.addressLine1,
-        deliveryCountry: input.delivery.country,
-        amountMinor,
-        currency,
-        status: "pending",
-      }),
-      ctx.db.insert(orderItem).values(
-        priced.map((line) => ({
-          id: crypto.randomUUID(),
-          orderId,
-          productId: line.productId,
-          name: line.name,
-          priceMinor: line.priceMinor,
-          size: line.size,
-          color: line.color,
-          quantity: line.quantity,
-        })),
-      ),
-    ]);
+    // The order, its lines and the stock it takes go in one transaction: if any line's stock ran
+    // out, nothing is written.
+    const stockStatements = tracked.flatMap((line) => takeStockStatements(ctx.db, line));
+    try {
+      await ctx.db.batch([
+        ctx.db.insert(order).values({
+          id: orderId,
+          reference,
+          customerName: input.customer.name,
+          customerEmail: input.customer.email,
+          customerPhone: input.customer.phone,
+          deliveryAddressLine1: input.delivery.addressLine1,
+          deliveryCountry: input.delivery.country,
+          amountMinor,
+          currency,
+          status: "pending",
+          stockState: tracked.length > 0 ? STOCK_HELD : STOCK_NONE,
+        }),
+        ctx.db.insert(orderItem).values(
+          priced.map((line) => ({
+            id: crypto.randomUUID(),
+            orderId,
+            productId: line.productId,
+            name: line.name,
+            priceMinor: line.priceMinor,
+            size: line.size,
+            color: line.color,
+            quantity: line.quantity,
+            stockHeld: line.trackStock,
+          })),
+        ),
+        ...stockStatements,
+      ]);
+    } catch (error) {
+      if (!isOutOfStockError(error)) throw error;
+      throw badRequest(
+        "Sorry, something in your cart has just sold out. Please check your cart and try again.",
+      );
+    }
 
     try {
       const { redirectUrl } = await payments.initialize({

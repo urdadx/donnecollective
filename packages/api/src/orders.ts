@@ -1,7 +1,8 @@
 import type { Database } from "@robert-collection/db";
 import { order } from "@robert-collection/db/schema/shop";
-import { and, eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
+import { markPaidTakingStock, settleOrderReleasingStock } from "./inventory";
 import type { VerifiedPayment } from "./payments";
 
 export type PaymentOutcome = "paid" | "failed" | "unchanged" | "mismatch" | "not_found";
@@ -9,14 +10,15 @@ export type PaymentOutcome = "paid" | "failed" | "unchanged" | "mismatch" | "not
 // Marks an order paid only when the provider's verified amount and currency match the order.
 // Idempotent: repeated webhooks or callback checks leave a paid/fulfilled/cancelled order alone,
 // because the update only applies to orders that are still pending (or failed, for a retry that
-// later succeeds on the same reference).
+// later succeeds on the same reference). Stock the order holds stays sold; stock that had gone back
+// is taken again (see markPaidTakingStock).
 export async function markOrderPaid(
   db: Database,
   reference: string,
   verified: Pick<VerifiedPayment, "amountMinor" | "currency"> | null,
 ): Promise<PaymentOutcome> {
   const [row] = await db
-    .select({ amountMinor: order.amountMinor, currency: order.currency })
+    .select({ id: order.id, amountMinor: order.amountMinor, currency: order.currency })
     .from(order)
     .where(eq(order.reference, reference));
   if (!row) return "not_found";
@@ -32,22 +34,16 @@ export async function markOrderPaid(
     return "mismatch";
   }
 
-  const updated = await db
-    .update(order)
-    .set({ status: "paid", paidAt: new Date() })
-    .where(and(eq(order.reference, reference), inArray(order.status, ["pending", "failed"])))
-    .returning({ id: order.id });
-  return updated.length > 0 ? "paid" : "unchanged";
+  return (await markPaidTakingStock(db, row.id)) ? "paid" : "unchanged";
 }
 
-// Only a still-pending order can fail; a paid order is never downgraded.
+// Only a still-pending order can fail; a paid order is never downgraded. Its stock goes back on sale.
 export async function markOrderFailed(db: Database, reference: string): Promise<PaymentOutcome> {
-  const updated = await db
-    .update(order)
-    .set({ status: "failed" })
-    .where(and(eq(order.reference, reference), eq(order.status, "pending")))
-    .returning({ id: order.id });
-  return updated.length > 0 ? "failed" : "unchanged";
+  const [row] = await db.select({ id: order.id }).from(order).where(eq(order.reference, reference));
+  if (!row) return "not_found";
+  return (await settleOrderReleasingStock(db, row.id, ["pending"], "failed"))
+    ? "failed"
+    : "unchanged";
 }
 
 export async function applyVerifiedPayment(
