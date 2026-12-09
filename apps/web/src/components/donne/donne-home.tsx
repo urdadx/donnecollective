@@ -21,6 +21,7 @@ import { Photo } from "./photo";
 import NewsletterPopup from "./newsletter-popup";
 import ProductViewer from "./product-viewer";
 import { SocialIcon } from "./social-icons";
+import aboutImage from "@/assets/about.webp";
 import "./donne.css";
 import "./stock.css";
 import "./photo.css";
@@ -29,6 +30,7 @@ import "./donne-extras.css";
 
 const NAV_LINKS = [
   { label: "SHOP", href: "#collection" },
+  { label: "ABOUT", href: "#about" },
   { label: "CONTACT", href: "#contact" },
 ];
 
@@ -382,18 +384,36 @@ const ABOUT_PARAGRAPHS = [
   "We’re still growing, experimenting and finding our voice. Every collection is an opportunity to explore something new while staying true to what we believe clothing can be.",
 ];
 
+// Photo beside the brand story: free Pexels stock (pexels.com/photo/40834167, bougainvillea), a stand-in until
+// there's brand photography for it.
+const ABOUT_IMAGE = aboutImage;
+
 function About() {
+  const [lead, ...rest] = ABOUT_PARAGRAPHS;
   return (
     <section className="about" id="about" aria-labelledby="about-title">
-      <h2 id="about-title" className="about__title">
-        ABOUT DONNÉ
-      </h2>
-      <div className="about__body">
-        {ABOUT_PARAGRAPHS.map((text) => (
-          <p key={text.slice(0, 24)}>{text}</p>
-        ))}
+      <div className="about__media">
+        <Photo
+          image={ABOUT_IMAGE}
+          widths={[1200]}
+          sizes="(max-width: 800px) 100vw, 50vw"
+          alt="Bougainvillea climbing a sunlit white wall"
+          loading="lazy"
+        />
+      </div>
+      <div className="about__copy">
+        <h2 id="about-title" className="about__title">
+          ABOUT DONNÉ
+        </h2>
+        <p className="about__lead">{lead}</p>
+        <div className="about__body">
+          {rest.map((text) => (
+            <p key={text.slice(0, 24)}>{text}</p>
+          ))}
+        </div>
         <p className="about__signoff">
-          This is DONNÉ. <em>Everyday, differently.</em>
+          <span>This is DONNÉ.</span>
+          <em>Everyday, differently.</em>
         </p>
       </div>
     </section>

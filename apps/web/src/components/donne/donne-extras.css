@@ -629,50 +629,79 @@ body:has(.donne .newsletter[open]) {
   background: linear-gradient(rgba(0, 0, 0, 0.12), transparent 40%, rgba(0, 0, 0, 0.55));
 }
 
-/* About */
+/* About: campaign photo on one half, the story on the other. */
 .donne .about {
-  background: var(--paper);
-  color: var(--ink);
-  padding: 120px 4vw 130px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: 6vw;
-  border-top: 1px solid var(--line);
+  grid-template-columns: 1fr 1fr;
+  min-height: 100svh;
+  background: var(--cream);
+  color: var(--ink);
+}
+
+/* One screen tall and pinned while the story scrolls beside it, so the photo isn't stretched. */
+.donne .about__media {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  background: #d9d6cf;
+}
+
+.donne .about__media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+
+.donne .about__copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 110px 6vw;
 }
 
 .donne .about__title {
-  margin: 0;
-  font-family: "Revive 80 Wide", var(--display);
-  font-size: clamp(30px, 3.6vw, 56px);
-  line-height: 1.05;
-  letter-spacing: 0.02em;
+  margin: 0 0 44px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+}
+
+.donne .about__lead {
+  margin: 0 0 34px;
+  max-width: 560px;
+  font-size: clamp(17px, 1.5vw, 21px);
+  line-height: 1.6;
+  letter-spacing: 0.01em;
 }
 
 .donne .about__body {
-  max-width: 640px;
+  max-width: 520px;
 }
 
 .donne .about__body p {
-  margin: 0 0 22px;
-  font-size: 15px;
-  line-height: 1.75;
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.8;
   letter-spacing: 0.02em;
-}
-
-.donne .about__body p:first-child {
-  font-family: var(--display);
-  font-size: clamp(19px, 1.7vw, 24px);
-  line-height: 1.45;
-  letter-spacing: 0;
+  color: #3b3a37;
 }
 
 .donne .about__signoff {
-  margin-top: 40px !important;
-  padding-top: 26px;
+  margin: 38px 0 0;
+  padding-top: 24px;
   border-top: 1px solid var(--line);
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.12em !important;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
+}
+
+.donne .about__signoff span {
+  margin-right: 0.6em;
 }
 
 .donne .about__signoff em {
@@ -683,14 +712,18 @@ body:has(.donne .newsletter[open]) {
 @media (max-width: 800px) {
   .donne .about {
     grid-template-columns: 1fr;
-    gap: 32px;
-    padding: 84px 16px 90px;
+    min-height: 0;
+  }
+  .donne .about__media {
+    position: relative;
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+  .donne .about__copy {
+    padding: 64px 18px 80px;
   }
   .donne .about__title {
-    font-size: 9vw;
-  }
-  .donne .about__body p {
-    font-size: 14px;
+    margin-bottom: 28px;
   }
 }
 
