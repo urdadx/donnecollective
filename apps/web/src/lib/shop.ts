@@ -21,9 +21,8 @@ export const SOCIAL_LINKS = [
 
 export const SERVER_URL = ENV.VITE_SERVER_URL.replace(/\/$/, "");
 
-// Placeholder hero image from Unsplash (free license). Swap for brand photography.
-export const HERO_IMAGE =
-  "https://images.unsplash.com/photo-1662532577856-e8ee8b138a8b?auto=format&fit=crop&w=2000&q=80";
+// Brand campaign photo; Vite fingerprints it so it can be cached forever.
+export { default as HERO_IMAGE } from "@/assets/hero.avif";
 
 // House care text, shown when a product doesn't set its own.
 export const DEFAULT_CARE = [
@@ -37,7 +36,8 @@ export const DEFAULT_CARE = [
 // Product images are either R2 keys served by the API or absolute URLs.
 export function imageUrl(image: string | null | undefined): string | null {
   if (!image) return null;
-  if (/^https?:\/\//.test(image)) return image;
+  // Full URLs, and the site's own bundled files ("/assets/…", data: URLs), are used as they are.
+  if (/^(https?:|data:|\/)/.test(image)) return image;
   return `${SERVER_URL}/images/${image}`;
 }
 

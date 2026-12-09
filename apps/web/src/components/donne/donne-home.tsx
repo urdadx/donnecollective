@@ -152,10 +152,10 @@ function MobileMenu({
   );
 }
 
-// Short brand / collection blurb under the hero heading. Placeholder copy: replace with the
-// collection's own words.
-const HERO_DESCRIPTION =
-  "Elevated essentials, cut to be lived in. Heavyweight cotton, considered fits and colour with a point of view — made in small runs.";
+const HERO_LINES = [
+  "For those who like their everyday a little less ordinary.",
+  "Discover clothing that brings something different to the wardrobe.",
+];
 
 function Hero() {
   return (
@@ -170,7 +170,11 @@ function Hero() {
         <h1 id="hero-title" className="hero__eyebrow">
           THE NEW COLLECTION
         </h1>
-        <p className="hero__description">{HERO_DESCRIPTION}</p>
+        <p className="hero__description">
+          {HERO_LINES[0]}
+          <br />
+          {HERO_LINES[1]}
+        </p>
         <a className="hero__button" href="#collection">
           SHOP NOW
         </a>
@@ -370,6 +374,32 @@ function Contact() {
   );
 }
 
+const ABOUT_PARAGRAPHS = [
+  "DONNÉ was born out of an appreciation for good clothes, personal style and the little details that make getting dressed interesting.",
+  "We believe everyday clothing doesn’t have to be ordinary. Sometimes it’s the fit, a particular colour, an unexpected detail or the way a familiar piece is put together that makes all the difference.",
+  "Our approach is simple: take everyday essentials and give them a little more character. We’re drawn to thoughtful design, interesting colour combinations, considered fits and pieces that feel just as good to wear as they look.",
+  "DONNÉ is also inspired by the way people have dressed across generations. There’s something about the confidence and individuality in the way people once approached everyday style that we find interesting. We like bringing elements of that sensibility into a more contemporary wardrobe.",
+  "We’re still growing, experimenting and finding our voice. Every collection is an opportunity to explore something new while staying true to what we believe clothing can be.",
+];
+
+function About() {
+  return (
+    <section className="about" id="about" aria-labelledby="about-title">
+      <h2 id="about-title" className="about__title">
+        ABOUT DONNÉ
+      </h2>
+      <div className="about__body">
+        {ABOUT_PARAGRAPHS.map((text) => (
+          <p key={text.slice(0, 24)}>{text}</p>
+        ))}
+        <p className="about__signoff">
+          This is DONNÉ. <em>Everyday, differently.</em>
+        </p>
+      </div>
+    </section>
+  );
+}
+
 function SiteFooter() {
   return (
     <footer className="site-footer">
@@ -451,6 +481,7 @@ export default function DonneHome() {
         <Hero />
         <Collection onOpen={setViewing} />
         <Contact />
+        <About />
       </main>
       <SiteFooter />
       <NewsletterPopup paused={bagOpen || menuOpen || viewing !== null} />

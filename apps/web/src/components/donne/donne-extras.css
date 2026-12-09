@@ -623,3 +623,80 @@ body:has(.donne .newsletter[open]) {
     animation: none;
   }
 }
+
+/* The campaign photo is light at the bottom (cream crochet): darken that end so the white copy reads. */
+.donne .hero__wash {
+  background: linear-gradient(rgba(0, 0, 0, 0.12), transparent 40%, rgba(0, 0, 0, 0.55));
+}
+
+/* About */
+.donne .about {
+  background: var(--paper);
+  color: var(--ink);
+  padding: 120px 4vw 130px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 6vw;
+  border-top: 1px solid var(--line);
+}
+
+.donne .about__title {
+  margin: 0;
+  font-family: "Revive 80 Wide", var(--display);
+  font-size: clamp(30px, 3.6vw, 56px);
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+}
+
+.donne .about__body {
+  max-width: 640px;
+}
+
+.donne .about__body p {
+  margin: 0 0 22px;
+  font-size: 15px;
+  line-height: 1.75;
+  letter-spacing: 0.02em;
+}
+
+.donne .about__body p:first-child {
+  font-family: var(--display);
+  font-size: clamp(19px, 1.7vw, 24px);
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+
+.donne .about__signoff {
+  margin-top: 40px !important;
+  padding-top: 26px;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase;
+}
+
+.donne .about__signoff em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+@media (max-width: 800px) {
+  .donne .about {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding: 84px 16px 90px;
+  }
+  .donne .about__title {
+    font-size: 9vw;
+  }
+  .donne .about__body p {
+    font-size: 14px;
+  }
+}
+
+/* Room for each hero sentence on one line on wide screens. */
+@media (min-width: 801px) {
+  .donne .hero__description {
+    max-width: 680px;
+  }
+}
