@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type ImgHTMLAttributes } from "react";
 
 import { responsiveImage } from "@/lib/shop";
 
-// A product photo that downloads a copy sized for the screen and fades in only once it has fully
-// loaded and decoded, so shoppers never see it painting in line by line while they scroll.
+// A product photo that downloads a copy sized for the screen and fades in once it has fully
+// loaded, so shoppers never see it painting in line by line while they scroll.
 export function Photo({
   image,
   widths,
@@ -33,13 +33,9 @@ export function Photo({
       {...rest}
       decoding="async"
       className={`donne-photo${loaded ? " is-loaded" : ""}${className ? ` ${className}` : ""}`}
-      onLoad={(event) => {
-        const img = event.currentTarget;
-        // Wait for decoding too, so the first frame shown is the whole photo.
-        (img.decode ? img.decode() : Promise.resolve())
-          .catch(() => {})
-          .finally(() => setLoaded(true));
-      }}
+      // Reveal as soon as it has loaded. Waiting on img.decode() as well held photos back in
+      // Safari, which can be slow to settle (or never settle) that promise.
+      onLoad={() => setLoaded(true)}
       onError={() => setLoaded(true)}
     />
   );

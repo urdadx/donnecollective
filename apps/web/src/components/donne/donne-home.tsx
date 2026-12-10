@@ -190,7 +190,19 @@ function Hero() {
 const CARD_WIDTHS = [400, 600, 900];
 const CARD_SIZES = "(max-width: 700px) 100vw, (max-width: 1000px) 50vw, 33vw";
 
-function ProductCard({ product, onOpen }: { product: StoreProduct; onOpen: () => void }) {
+// The first cards load straight away rather than lazily: Safari only starts a lazy photo when it is
+// almost on screen, so shoppers scrolling down met grey frames while the photos were fetched.
+const EAGER_CARDS = 4;
+
+function ProductCard({
+  product,
+  onOpen,
+  eager = false,
+}: {
+  product: StoreProduct;
+  onOpen: () => void;
+  eager?: boolean;
+}) {
   const src = imageUrl(product.image);
   // A second photo, when there is one, slides in on hover.
   const altImage = product.images?.[0] ?? product.colors?.[1]?.image;
@@ -212,7 +224,7 @@ function ProductCard({ product, onOpen }: { product: StoreProduct; onOpen: () =>
             widths={CARD_WIDTHS}
             sizes={CARD_SIZES}
             alt={product.name}
-            loading="lazy"
+            loading={eager ? "eager" : "lazy"}
           />
         ) : (
           <div className="product__placeholder" />
@@ -278,10 +290,11 @@ function Collection({ onOpen }: { onOpen: (product: StoreProduct) => void }) {
       ) : (
         <div className="product-grid" aria-busy={products.isPending}>
           {products.data
-            ? products.data.map((product) => (
+            ? products.data.map((product, index) => (
                 <ProductCard
                   key={product.id}
                   product={product}
+                  eager={index < EAGER_CARDS}
                   onOpen={() => onOpen(product)}
                 />
               ))
