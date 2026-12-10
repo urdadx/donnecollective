@@ -1,0 +1,131 @@
+/* Price-offer bar (offer-banner.tsx): a maroon strip above the header, text scrolling past and a
+   countdown pinned to the right. Only rendered while an offer runs. */
+.donne {
+  --offer-bar: 36px;
+}
+
+.donne .offer-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  height: var(--offer-bar);
+  display: flex;
+  align-items: stretch;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.donne .offer-bar__marquee {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  /* Fade the text out before it reaches the countdown. */
+  mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 40px), transparent);
+}
+
+.donne .offer-bar__track {
+  display: flex;
+  width: max-content;
+  animation: marquee 32s linear infinite;
+}
+
+.donne .offer-bar:hover .offer-bar__track {
+  animation-play-state: paused;
+}
+
+.donne .offer-bar__group {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.donne .offer-bar__group > span {
+  white-space: nowrap;
+}
+
+.donne .offer-bar__group i {
+  display: inline-block;
+  margin: 0 1.6em;
+  font-style: normal;
+  opacity: 0.75;
+}
+
+.donne .offer-bar__countdown {
+  flex-shrink: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2.3vw 0 18px;
+  background: var(--ink);
+}
+
+.donne .offer-bar__countdown span {
+  opacity: 0.7;
+}
+
+.donne .offer-bar__countdown time {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+  min-width: 8ch;
+}
+
+/* The header sits under the bar while it shows. */
+.has-offer .donne .site-header,
+.has-offer .donne .site-header.is-scrolled {
+  top: var(--offer-bar);
+}
+
+/* Prices during an offer: regular price struck through, offer price in maroon. */
+.donne .price-offer s {
+  opacity: 0.55;
+  text-decoration-thickness: 1px;
+}
+
+.donne .price-offer strong {
+  font-weight: inherit;
+  color: var(--accent);
+}
+
+.donne .site-header:not(.is-scrolled) .price-offer strong {
+  color: inherit;
+}
+
+.donne .bag__offer-note {
+  margin: 0 0 12px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+@media (max-width: 700px) {
+  .donne {
+    --offer-bar: 32px;
+  }
+  .donne .offer-bar {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+  }
+  .donne .offer-bar__track {
+    animation-duration: 22s;
+  }
+  .donne .offer-bar__countdown {
+    gap: 6px;
+    padding: 0 12px;
+  }
+  .donne .offer-bar__countdown span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .donne .offer-bar__track {
+    animation: none;
+  }
+}

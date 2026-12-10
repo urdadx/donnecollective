@@ -16,6 +16,8 @@ export type Bindings = {
   PAYSTACK_SECRET_KEY?: string;
   // "mock" enables the local test payment flow when no Paystack key is set. Never set in production.
   PAYMENT_MODE?: string;
+  // Local testing only: pretend it's this time (ISO date) when deciding whether an offer runs.
+  OFFER_TEST_NOW?: string;
 };
 
 export type AppEnv = {

@@ -36,6 +36,17 @@ Stock is managed per product, colour and size in **Admin → Inventory**. It's o
 - A successful payment keeps it sold. A failed payment, a cancelled order or a checkout left unpaid for 30 minutes puts it back. Abandoned checkouts are swept whenever products are listed or a checkout starts. An optional cron trigger can sweep them too (see `wrangler.jsonc`; Cloudflare needs a workers.dev subdomain on the account first).
 - If a payment completes after its checkout expired and the stock has gone, the order is still marked paid but flagged **Out of stock** in Orders, to restock or refund.
 
+## Price offers
+
+Store-wide offers are set in `packages/api/src/offer.ts` (currently the DONNÉ launch offer: 5% off
+everything on 15 December, Ghana time, until midnight). While an offer runs, the shop shows and
+charges the offer price automatically, rounded down to a whole GHS 5, with a countdown bar above
+the header; at midnight everything goes back to the regular prices. Keep the regular prices in the
+admin: lowering them by hand as well would apply the discount twice.
+
+To preview an offer locally, add `OFFER_TEST_NOW=2026-12-15T21:00:00Z` (any time during the offer)
+to `apps/server/.dev.vars` and restart the API. Never set it in production.
+
 ## Changing the database
 
 Edit `packages/db/src/schema`, then:

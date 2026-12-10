@@ -7,6 +7,7 @@ import { formatPrice, responsiveImage } from "@/lib/shop";
 import { isColorSoldOut, unitsLeft } from "@/lib/stock";
 import { useSwipeToClose } from "@/lib/use-swipe-to-close";
 import { trpc } from "@/utils/trpc";
+import { useOffer } from "./offer-banner";
 
 type Step = "bag" | "details";
 
@@ -18,6 +19,7 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
 
   const queryClient = useQueryClient();
   const products = useQuery(trpc.products.list.queryOptions());
+  const { offer } = useOffer();
   const config = useQuery(trpc.checkout.config.queryOptions());
   const start = useMutation(trpc.checkout.start.mutationOptions());
 
@@ -310,6 +312,11 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
             )}
             {lines.length > 0 ? (
               <div className="bag__foot">
+                {offer ? (
+                  <p className="bag__offer-note">
+                    {offer.title}: {offer.percentOff}% off is applied to your bag.
+                  </p>
+                ) : null}
                 <div className="bag__total">
                   <span>SUBTOTAL</span>
                   <span>{mixedCurrencies ? "—" : formatPrice(total, currency)}</span>

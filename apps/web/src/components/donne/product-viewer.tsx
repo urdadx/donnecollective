@@ -12,6 +12,8 @@ import {
 import { parseSizes, useCart, type StoreProduct } from "@/lib/cart";
 import { LOW_STOCK, isColorSoldOut, isProductSoldOut, unitsLeft } from "@/lib/stock";
 import { DEFAULT_CARE, formatPrice, responsiveImage } from "@/lib/shop";
+
+import { PriceTag } from "./offer-banner";
 import { sizeGuideFor } from "@/lib/size-guides";
 
 import { useSwipeToClose } from "@/lib/use-swipe-to-close";
@@ -361,7 +363,11 @@ export default function ProductViewer({
             <div className="viewer__text">
               <h2 id="viewer-title">{product.name.toUpperCase()}</h2>
               <span className="viewer__price">
-                {formatPrice(product.priceMinor, product.currency)}
+                <PriceTag
+                  priceMinor={product.priceMinor}
+                  regularPriceMinor={product.regularPriceMinor}
+                  currency={product.currency}
+                />
                 {productSoldOut ? <span className="viewer__sold-tag">SOLD OUT</span> : null}
               </span>
               {product.description ? <p>{product.description}</p> : null}

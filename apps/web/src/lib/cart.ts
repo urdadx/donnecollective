@@ -168,6 +168,8 @@ export type StoreProduct = {
   name: string;
   description?: string;
   priceMinor: number;
+  // The usual price, when an offer has lowered priceMinor (see components/donne/offer-banner.tsx).
+  regularPriceMinor?: number;
   currency: string;
   image: string | null;
   sizes: string;

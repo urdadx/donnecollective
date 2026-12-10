@@ -19,6 +19,7 @@ import { trpc } from "@/utils/trpc";
 import BagDrawer from "./bag-drawer";
 import { Photo } from "./photo";
 import NewsletterPopup from "./newsletter-popup";
+import { OfferBanner, PriceTag } from "./offer-banner";
 import ProductViewer from "./product-viewer";
 import { SocialIcon } from "./social-icons";
 import aboutImage from "@/assets/about.webp";
@@ -26,6 +27,7 @@ import "./donne.css";
 import "./stock.css";
 import "./photo.css";
 import "./donne-extras.css";
+import "./offer.css";
 
 
 const NAV_LINKS = [
@@ -239,7 +241,17 @@ function ProductCard({
       </button>
       <div className="product__meta">
         <h3>{product.name.toUpperCase()}</h3>
-        <span>{soldOut ? "SOLD OUT" : formatPrice(product.priceMinor, product.currency)}</span>
+        <span>
+          {soldOut ? (
+            "SOLD OUT"
+          ) : (
+            <PriceTag
+              priceMinor={product.priceMinor}
+              regularPriceMinor={product.regularPriceMinor}
+              currency={product.currency}
+            />
+          )}
+        </span>
       </div>
       {product.colors && product.colors.length > 0 ? (
         <ul
@@ -498,6 +510,7 @@ export default function DonneHome() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
+      <OfferBanner />
       <SiteHeader onOpenMenu={() => setMenuOpen(true)} onOpenBag={openBag} />
       <BagDrawer open={bagOpen} onClose={closeBag} />
       <ProductViewer

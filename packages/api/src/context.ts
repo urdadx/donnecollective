@@ -17,4 +17,7 @@ export type Context = {
   shopEmail: string | null;
   // Runs work after the response has been sent (the Worker's waitUntil).
   waitUntil: (promise: Promise<unknown>) => void;
+  // The current time, in milliseconds, for deciding whether a price offer is running. Real time
+  // in production; OFFER_TEST_NOW can move it locally to preview an offer.
+  now: () => number;
 };

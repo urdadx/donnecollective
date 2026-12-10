@@ -19,9 +19,20 @@ import {
   stockKey,
   takeStockStatements,
 } from "../inventory";
+import { activeOffer, offerPriceMinor } from "../offer";
 import { applyVerifiedPayment, markOrderFailed, markOrderPaid } from "../orders";
 
 export const productsRouter = router({
+  // The price offer running right now, if any (for the offer banner and its countdown).
+  offer: publicProcedure.query(({ ctx }) => {
+    const now = ctx.now();
+    const offer = activeOffer(now);
+    // msLeft rather than an end time, so a shopper's wrong clock can't skew the countdown.
+    return offer
+      ? { title: offer.title, percentOff: offer.percentOff, msLeft: offer.endsAt - now }
+      : null;
+  }),
+
   // Published products for the storefront, in the order set in the admin. Products that track
   // stock carry their counts (already net of checkouts in progress) so sold-out sizes and colours
   // can be shown; for the others `stock` is empty and nothing is ever sold out.
@@ -63,8 +74,12 @@ export const productsRouter = router({
         .from(inventory),
     ]);
 
+    // During an offer, priceMinor is the offer price and regularPriceMinor the usual one.
+    const offer = activeOffer(ctx.now());
     return products.map((p) => ({
       ...p,
+      priceMinor: offerPriceMinor(p.priceMinor, offer),
+      regularPriceMinor: p.priceMinor,
       stock: p.trackStock
         ? rows
             .filter((row) => row.productId === p.id)
@@ -212,6 +227,9 @@ export const checkoutRouter = router({
       .from(product)
       .where(and(inArray(product.id, productIds), eq(product.status, "published")));
     const byId = new Map(products.map((p) => [p.id, p]));
+    // The price is fixed when checkout starts: an order started before an offer ends keeps the
+    // offer price even if it's paid a little after midnight.
+    const offer = activeOffer(ctx.now());
 
     const priced = [...lines.values()].map((line) => {
       const p = byId.get(line.productId);
@@ -230,7 +248,7 @@ export const checkoutRouter = router({
       return {
         productId: p.id,
         name: p.name,
-        priceMinor: p.priceMinor,
+        priceMinor: offerPriceMinor(p.priceMinor, offer),
         currency: p.currency,
         size: sizes.length > 0 ? line.size : null,
         color: colors.length > 0 ? line.color : null,
