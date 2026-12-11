@@ -23,7 +23,7 @@
     "db:migrate:local": "pnpm --filter server db:migrate:local",
     "db:seed:local": "pnpm --filter server db:seed:local",
     "deploy:server": "pnpm --filter server run db:migrate:remote && pnpm --filter server run deploy",
-    "deploy:web": "VITE_SERVER_URL=https://api.donnecollective.com NODE_ENV=production pnpm --filter web run build && pnpm --filter server exec wrangler deploy --config ../web/wrangler.jsonc",
+    "deploy:web": "VITE_SERVER_URL=https://donnecollective.com NODE_ENV=production pnpm --filter web run build && pnpm --filter server exec wrangler deploy --config ../web/wrangler.jsonc",
     "deploy:all": "pnpm run deploy:server && pnpm run deploy:web"
   },
   "dependencies": {

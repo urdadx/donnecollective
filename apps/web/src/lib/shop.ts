@@ -19,7 +19,24 @@ export const SOCIAL_LINKS = [
   },
 ] as const;
 
-export const SERVER_URL = ENV.VITE_SERVER_URL.replace(/\/$/, "");
+// The API's address. In production it is the site's own domain (the storefront Worker passes
+// /trpc, /images and admin calls on to the API), so the page uses whichever of
+// donnecollective.com or www.donnecollective.com it was opened on, and every call stays
+// same-origin.
+export const SERVER_URL = apiBase(ENV.VITE_SERVER_URL.replace(/\/$/, ""));
+
+function apiBase(configured: string): string {
+  if (typeof window === "undefined") return configured;
+  const bare = (host: string) => host.replace(/^www\./, "");
+  try {
+    if (bare(new URL(configured).hostname) === bare(window.location.hostname)) {
+      return window.location.origin;
+    }
+  } catch {
+    // Not a full URL: use it as it is.
+  }
+  return configured;
+}
 
 // Brand campaign photo; Vite fingerprints it so it can be cached forever.
 export { default as HERO_IMAGE } from "@/assets/hero.avif";

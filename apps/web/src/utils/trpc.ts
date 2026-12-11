@@ -5,6 +5,7 @@ import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import { toast } from "sonner";
 
 import { ENV } from "../env";
+import { SERVER_URL } from "../lib/shop";
 
 function getServerUrl(url: string) {
   const processEnv = typeof process === "undefined" ? undefined : process.env;
@@ -37,7 +38,7 @@ export const queryClient = new QueryClient({
 export const trpcClient = createTRPCClient<AppRouter>({
   links: [
     httpBatchLink({
-      url: `${getServerUrl(ENV.VITE_SERVER_URL)}/trpc`,
+      url: `${typeof window === "undefined" ? getServerUrl(ENV.VITE_SERVER_URL) : SERVER_URL}/trpc`,
       fetch(url, options) {
         return fetch(url, {
           ...options,
