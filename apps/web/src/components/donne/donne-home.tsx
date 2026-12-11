@@ -25,7 +25,6 @@ import { SocialIcon } from "./social-icons";
 import aboutImage from "@/assets/about.webp";
 import "./donne.css";
 import "./stock.css";
-import "./photo.css";
 import "./donne-extras.css";
 import "./offer.css";
 
@@ -193,8 +192,9 @@ const CARD_WIDTHS = [400, 600, 900];
 const CARD_SIZES = "(max-width: 700px) 100vw, (max-width: 1000px) 50vw, 33vw";
 
 // The first cards load straight away rather than lazily: Safari only starts a lazy photo when it is
-// almost on screen, so shoppers scrolling down met grey frames while the photos were fetched.
-const EAGER_CARDS = 4;
+// almost on screen, and the in-app browsers of Snapchat and Instagram may never start one at all,
+// leaving grey frames. Card photos are small (~50 KB), so a dozen up front is cheap.
+const EAGER_CARDS = 12;
 
 function ProductCard({
   product,
@@ -423,7 +423,6 @@ function About() {
           widths={[1200]}
           sizes="(max-width: 800px) 100vw, 50vw"
           alt="Bougainvillea climbing a sunlit white wall"
-          loading="lazy"
         />
       </div>
       <div className="about__copy">
