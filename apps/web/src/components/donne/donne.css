@@ -1200,3 +1200,19 @@
     transition: none;
   }
 }
+
+/* Back buttons (size guide, bag checkout step) are just the arrow on phones; the words stay for
+   screen readers. */
+@media (max-width: 700px) {
+  .donne .back-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .donne .size-guide__back {
+    padding: 0 10px;
+  }
+}

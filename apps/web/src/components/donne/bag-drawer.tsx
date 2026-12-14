@@ -356,7 +356,8 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
         ) : (
           <form className="bag__form" onSubmit={onSubmit} noValidate>
             <button type="button" className="bag__back" onClick={() => setStep("bag")}>
-              <ArrowLeft className="donne-icon" aria-hidden="true" /> BACK TO CART
+              <ArrowLeft className="donne-icon" aria-hidden="true" />
+              <span className="back-label">BACK TO CART</span>
             </button>
             <p className="bag__section">CONTACT</p>
             <div className="bag__field">

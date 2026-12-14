@@ -208,7 +208,8 @@ export default function SizeGuidePanel({
     >
       <div className="size-guide__head" data-swipe-handle>
         <button ref={closeRef} type="button" className="size-guide__back" onClick={onClose}>
-          <ArrowLeft className="donne-icon" aria-hidden="true" /> BACK
+          <ArrowLeft className="donne-icon" aria-hidden="true" />
+          <span className="back-label">BACK</span>
           <span className="sr-only"> to product</span>
         </button>
         <h2 id="size-guide-title">SIZE GUIDE</h2>
@@ -304,7 +305,8 @@ export default function SizeGuidePanel({
               className="size-guide__back"
               onClick={() => setExpanded(false)}
             >
-              <ArrowLeft className="donne-icon" aria-hidden="true" /> BACK
+              <ArrowLeft className="donne-icon" aria-hidden="true" />
+              <span className="back-label">BACK</span>
             </button>
             <h2 id="size-guide-full-title">FULL SIZE CHART</h2>
           </div>
