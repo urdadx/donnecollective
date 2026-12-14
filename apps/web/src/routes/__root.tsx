@@ -1,15 +1,10 @@
 import { Toaster } from "@robert-collection/ui/components/sonner";
 import type { QueryClient } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import {
-  HeadContent,
-  Outlet,
-  createRootRouteWithContext,
-  useRouterState,
-} from "@tanstack/react-router";
+import { HeadContent, Outlet, createRootRouteWithContext } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 
-import Header from "@/components/header";
+import NotFound from "@/components/donne/not-found";
 import { ThemeProvider } from "@/components/theme-provider";
 import type { trpc } from "@/utils/trpc";
 
@@ -22,6 +17,7 @@ export interface RouterAppContext {
 
 export const Route = createRootRouteWithContext<RouterAppContext>()({
   component: RootComponent,
+  notFoundComponent: NotFound,
   head: () => ({
     meta: [
       {
@@ -43,15 +39,6 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 });
 
 function RootComponent() {
-  // The storefront and the admin render their own chrome, so skip the app shell there.
-  const hasOwnLayout = useRouterState({
-    select: (s) =>
-      s.location.pathname === "/" ||
-      s.location.pathname.startsWith("/admin") ||
-      s.location.pathname === "/login" ||
-      s.location.pathname.startsWith("/checkout"),
-  });
-
   return (
     <>
       <HeadContent />
@@ -61,14 +48,8 @@ function RootComponent() {
         disableTransitionOnChange
         storageKey="vite-ui-theme"
       >
-        {hasOwnLayout ? (
-          <Outlet />
-        ) : (
-          <div className="grid grid-rows-[auto_1fr] h-svh">
-            <Header />
-            <Outlet />
-          </div>
-        )}
+        {/* Every page (storefront, checkout, admin) draws its own chrome. */}
+        <Outlet />
         <Toaster richColors />
       </ThemeProvider>
       <TanStackRouterDevtools position="bottom-left" />

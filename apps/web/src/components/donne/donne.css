@@ -1216,3 +1216,9 @@
     padding: 0 10px;
   }
 }
+
+/* A link styled as the checkout button (e.g. on the page-not-found screen). */
+.donne .checkout-page__button--link {
+  display: block;
+  box-sizing: border-box;
+}
