@@ -6,6 +6,7 @@ import { MAX_LINE_QUANTITY, cart, cartLineKey, parseSizes, useCart } from "@/lib
 import { formatPrice, responsiveImage } from "@/lib/shop";
 import { isColorSoldOut, unitsLeft } from "@/lib/stock";
 import { useSwipeToClose } from "@/lib/use-swipe-to-close";
+import { lockScroll } from "@/lib/scroll-lock";
 import { trpc } from "@/utils/trpc";
 import { useOffer } from "./offer-banner";
 
@@ -82,11 +83,11 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockScroll();
     document.addEventListener("keydown", onKey);
-    panelRef.current?.focus();
+    panelRef.current?.focus({ preventScroll: true });
     return () => {
-      document.body.style.overflow = "";
+      unlockScroll();
       document.removeEventListener("keydown", onKey);
     };
   }, [open, onClose]);

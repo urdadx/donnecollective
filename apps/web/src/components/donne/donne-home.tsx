@@ -48,7 +48,11 @@ function SiteHeader({ onOpenMenu, onOpenBag }: { onOpenMenu: () => void; onOpenB
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const update = () => setScrolled(window.scrollY > window.innerHeight * 0.72);
+    const update = () => {
+      // While an overlay pins the page (lib/scroll-lock), scrollY reads 0; keep the header as it was.
+      if (document.body.style.position === "fixed") return;
+      setScrolled(window.scrollY > window.innerHeight * 0.72);
+    };
     update();
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
