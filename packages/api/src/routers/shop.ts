@@ -9,7 +9,7 @@ import {
   subscriber,
 } from "@robert-collection/db/schema/shop";
 import { TRPCError } from "@trpc/server";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { publicProcedure, router } from "../index";
@@ -78,7 +78,8 @@ export const productsRouter = router({
     const offer = activeOffer(ctx.now());
     return products.map((p) => ({
       ...p,
-      priceMinor: offerPriceMinor(p.priceMinor, offer),
+      priceMinor:
+        p.id === LIVE_TEST_PRODUCT_ID ? p.priceMinor : offerPriceMinor(p.priceMinor, offer),
       regularPriceMinor: p.priceMinor,
       stock: p.trackStock
         ? rows
@@ -185,6 +186,11 @@ function newReference() {
   return `DN-${Array.from(bytes, (b) => REFERENCE_ALPHABET[b % REFERENCE_ALPHABET.length]).join("")}`;
 }
 
+// A hidden draft product priced at GHS 0.10, bought only from /live-test, so the owner can try
+// a real Paystack payment without listing a cheap item in the shop. It never gets the offer
+// discount (that would take it below Paystack's minimum).
+export const LIVE_TEST_PRODUCT_ID = "live-test-item";
+
 const badRequest = (message: string) => new TRPCError({ code: "BAD_REQUEST", message });
 
 export const checkoutRouter = router({
@@ -225,7 +231,12 @@ export const checkoutRouter = router({
     const products = await ctx.db
       .select()
       .from(product)
-      .where(and(inArray(product.id, productIds), eq(product.status, "published")));
+      .where(
+        and(
+          inArray(product.id, productIds),
+          or(eq(product.status, "published"), eq(product.id, LIVE_TEST_PRODUCT_ID)),
+        ),
+      );
     const byId = new Map(products.map((p) => [p.id, p]));
     // The price is fixed when checkout starts: an order started before an offer ends keeps the
     // offer price even if it's paid a little after midnight.
@@ -248,7 +259,8 @@ export const checkoutRouter = router({
       return {
         productId: p.id,
         name: p.name,
-        priceMinor: offerPriceMinor(p.priceMinor, offer),
+        priceMinor:
+          p.id === LIVE_TEST_PRODUCT_ID ? p.priceMinor : offerPriceMinor(p.priceMinor, offer),
         currency: p.currency,
         size: sizes.length > 0 ? line.size : null,
         color: colors.length > 0 ? line.color : null,
