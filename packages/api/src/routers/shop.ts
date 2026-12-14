@@ -334,6 +334,20 @@ export const checkoutRouter = router({
       );
     }
 
+    // An email typed at checkout joins the mailing list (source "checkout"). Best effort: a
+    // failure here must never stop the payment.
+    if (input.customer.email) {
+      await ctx.db
+        .insert(subscriber)
+        .values({
+          id: crypto.randomUUID(),
+          email: input.customer.email.trim().toLowerCase(),
+          source: "checkout",
+        })
+        .onConflictDoNothing({ target: subscriber.email })
+        .catch((error) => console.error(error));
+    }
+
     try {
       const { redirectUrl } = await payments.initialize({
         reference,
