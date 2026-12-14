@@ -6,9 +6,16 @@ import { SocialIcon } from "./social-icons";
 import "./donne.css";
 import "./coming-soon.css";
 
-// Counts down to midnight on 15 December, Ghana time (GMT), the first minute of the launch offer
-// (packages/api/src/offer.ts). Shown at /coming-soon. This page needs no data from the server.
+// The shop opens at midnight on 15 December, Ghana time (GMT), the first minute of the launch
+// offer (packages/api/src/offer.ts). Until then the home page is a countdown. This page needs no
+// data from the server, so it shows even where the server can't be reached.
 export const LAUNCH_AT = Date.UTC(2026, 11, 15);
+
+// "?preview" on the home page shows the shop early, to check it before launch.
+export function isShopOpen(now = Date.now()) {
+  if (now >= LAUNCH_AT) return true;
+  return typeof window !== "undefined" && new URLSearchParams(window.location.search).has("preview");
+}
 
 function useNow() {
   const [now, setNow] = useState(() => Date.now());
