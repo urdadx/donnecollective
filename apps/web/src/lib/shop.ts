@@ -29,7 +29,7 @@ function apiBase(configured: string): string {
   if (typeof window === "undefined") return configured;
   const bare = (host: string) => host.replace(/^www\./, "");
   try {
-    if (bare(new URL(configured).hostname) === bare(window.location.hostname)) {
+    if (bare(new URL(configured).host) === bare(window.location.host)) {
       return window.location.origin;
     }
   } catch {

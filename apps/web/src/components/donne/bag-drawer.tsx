@@ -412,7 +412,7 @@ export default function BagDrawer({ open, onClose }: { open: boolean; onClose: (
             </div>
             <p className="bag__delivery-note">
               Delivery fees are not included in your order total and are payable separately upon
-              delivery.
+              delivery. Orders are delivered within 24–48 hours.
             </p>
             <div className="bag__foot">
               <div className="bag__total">
