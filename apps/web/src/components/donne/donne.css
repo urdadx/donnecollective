@@ -1225,3 +1225,12 @@
   display: block;
   box-sizing: border-box;
 }
+
+/* Section links stop just below the fixed header (and the offer bar while an offer runs). */
+.donne main section[id] {
+  scroll-margin-top: 76px;
+}
+
+.has-offer .donne main section[id] {
+  scroll-margin-top: calc(76px + var(--offer-bar));
+}

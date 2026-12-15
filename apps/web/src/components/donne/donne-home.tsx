@@ -500,6 +500,29 @@ function SiteFooter() {
   );
 }
 
+// In-page links (SHOP, ABOUT, CONTACT, the wordmark, SHOP NOW) glide to their section instead
+// of jumping. Sections stop below the fixed header (see scroll-margin-top in donne.css). The
+// skip link keeps the browser's own jump, which also moves keyboard focus.
+function useSmoothSectionLinks() {
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as Element | null)?.closest?.('a[href^="#"]');
+      const id = link?.getAttribute("href")?.slice(1);
+      if (!link || !id || link.classList.contains("skip-link")) return;
+      const section = document.getElementById(id);
+      if (!section) return;
+      event.preventDefault();
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      section.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      if (window.location.hash !== `#${id}`) history.pushState(null, "", `#${id}`);
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
+}
+
 export default function DonneHome() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [bagOpen, setBagOpen] = useState(false);
@@ -507,6 +530,7 @@ export default function DonneHome() {
   const closeBag = useCallback(() => setBagOpen(false), []);
   const [viewing, setViewing] = useState<StoreProduct | null>(null);
   const closeViewer = useCallback(() => setViewing(null), []);
+  useSmoothSectionLinks();
 
   return (
     <div className="donne">
