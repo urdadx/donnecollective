@@ -1140,8 +1140,11 @@
   .donne .product h3 {
     font-size: 13px;
   }
+  /* Prices read too light on phones: full strength, bold, a size up. */
   .donne .product__meta span {
-    font-size: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 1;
   }
   .donne .contact {
     padding: 64px 20px;

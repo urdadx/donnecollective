@@ -537,6 +537,9 @@ body:has(.donne .viewer[open]) {
   .donne .viewer__price {
     font-size: 15px;
   }
+  .donne .viewer__price {
+    font-weight: 700;
+  }
   .donne .viewer__text p,
   .donne .viewer__details dl,
   .donne .viewer__details ul,
